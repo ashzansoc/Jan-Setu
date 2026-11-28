@@ -22,6 +22,18 @@ That is the whole setup. No API keys, no database, no network calls.
 Voice input needs the Web Speech API: **Chrome, Edge, or Safari**, on `https://` or `localhost`.
 Everywhere else the mic reports a clear message and the **Type instead** path runs the identical pipeline.
 
+### Portfolio & the live demo
+
+`/` is the public **portfolio site**. Its “Live demo” section runs the real app inside a phone
+frame — the genuine build, not a recording. The app itself is served separately at ** `/app.html`**
+(append `?demo=1` to skip onboarding and land on a ready Home screen, which is what the embedded
+frame uses). The two entries are wired in `vite.config.ts` (`index.html` → portfolio,
+`app.html` → app); the portfolio mount is `src/main.tsx`, the app mount is `src/app-entry.tsx`.
+
+```bash
+node scripts/portfolio-check.mjs   # with the dev server running: errors, overflow, iframe, shots
+```
+
 Optional API process (only needed to route intent extraction through a real model):
 
 ```bash

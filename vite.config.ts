@@ -23,5 +23,12 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
+    rollupOptions: {
+      input: {
+        // `/` → the portfolio; `/app.html` → the real app (embedded live demo).
+        main: path.resolve(__dirname, 'index.html'),
+        app: path.resolve(__dirname, 'app.html'),
+      },
+    },
   },
 })

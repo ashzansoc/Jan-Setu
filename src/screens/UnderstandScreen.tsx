@@ -68,14 +68,14 @@ export function UnderstandScreen() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="rounded-card bg-white px-4 py-3.5 shadow-card"
+          className="rounded-card bg-surface px-4 py-4 shadow-card"
         >
-          <p className="text-[0.65625rem] font-bold uppercase tracking-[0.15em] text-muted">
+          <p className="eyebrow">
             {d.understand.youSaid}
           </p>
           <p
             className={cn(
-              'mt-1.5 text-[0.9375rem] italic leading-relaxed text-ink/85',
+              'mt-2 text-[0.9375rem] italic leading-relaxed text-ink-soft',
               lang === 'hi' && 'deva not-italic',
             )}
           >
@@ -83,21 +83,21 @@ export function UnderstandScreen() {
           </p>
         </motion.div>
 
-        <ul className="mt-4 overflow-hidden rounded-card bg-white shadow-card">
+        <ul className="mt-4.5 overflow-hidden rounded-card bg-surface shadow-card">
           {rows.map((row, index) => (
             <motion.li
               key={row.label}
               initial={{ opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.05 + index * 0.045, duration: 0.3 }}
-              className="flex items-start gap-3 border-b border-line/70 px-4 py-3 last:border-b-0"
+              className="flex items-start gap-3 border-b border-line px-4 py-3.5 last:border-b-0"
             >
-              <span className="w-[104px] shrink-0 pt-[2px] text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted">
+              <span className="w-[104px] shrink-0 pt-0.5 text-[0.6875rem] font-semibold uppercase leading-snug tracking-[0.06em] text-muted">
                 {row.label}
               </span>
               <span
                 className={cn(
-                  'min-w-0 flex-1 text-[0.90625rem] leading-snug text-ink',
+                  'min-w-0 flex-1 text-[0.9375rem] leading-snug text-ink',
                   row.accent && 'font-semibold',
                   lang === 'hi' && 'deva',
                 )}
@@ -108,13 +108,13 @@ export function UnderstandScreen() {
           ))}
         </ul>
 
-        <div className="mt-4 rounded-card border border-line bg-white/70 p-4">
-          <p className="flex items-center gap-1.5 text-[0.75rem] font-bold uppercase tracking-[0.12em] text-muted">
-            <IconPencil size={12.5} stroke={2.4} />
+        <div className="mt-4.5 rounded-card border border-line bg-surface/70 p-4">
+          <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-muted">
+            <IconPencil size={12.5} stroke={2.4} aria-hidden />
             {d.actions.edit}
           </p>
 
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <div className="mt-3 flex flex-wrap gap-2">
             {EDITABLE.map((category) => {
               const selected = draft.category === category
               return (
@@ -123,10 +123,10 @@ export function UnderstandScreen() {
                   type="button"
                   onClick={() => updateDraft({ category, problem: CATEGORY_LABEL[category].en })}
                   className={cn(
-                    'rounded-full border px-3 py-1.5 text-[0.78125rem] font-semibold transition-colors',
+                    'h-10 rounded-chip border px-3.5 text-[0.8125rem] font-semibold transition-colors duration-150',
                     selected
-                      ? 'border-orange bg-[#FFF1E6] text-[#B4501C]'
-                      : 'border-line-strong bg-white text-ink/70',
+                      ? 'border-orange/40 bg-orange-wash text-orange-deep'
+                      : 'border-line-strong bg-surface text-ink-mute hover:bg-surface-sunk',
                   )}
                 >
                   {CATEGORY_LABEL[category][lang]}
@@ -143,7 +143,7 @@ export function UnderstandScreen() {
             value={draft.location.label}
             onChange={(event) => updateDraft({ location: { label: event.target.value } })}
             placeholder={d.understand.fields.location}
-            className="mt-3 h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[0.875rem] text-ink focus:border-orange/50 focus:outline-none"
+            className="mt-3.5 h-12 w-full rounded-btn border border-line bg-surface px-3.5 text-[0.875rem] text-ink focus:border-orange/50 focus:outline-none"
           />
         </div>
       </div>

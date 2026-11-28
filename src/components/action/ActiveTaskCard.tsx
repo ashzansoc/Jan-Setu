@@ -18,9 +18,9 @@ export function ActiveTaskCard({ task }: { task: ActionTask }) {
     <Link
       to={`/actions/${task.id}`}
       data-testid="active-task-card"
-      className="safe-x mt-6 block"
+      className="block"
     >
-      <div className="rounded-card bg-white px-4 py-3.5 shadow-card">
+      <div className="rounded-card bg-surface px-4 py-3.5 shadow-card">
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-[0.14em] text-orange">
             {d.action.activeTask}
@@ -30,15 +30,15 @@ export function ActiveTaskCard({ task }: { task: ActionTask }) {
         <p className="mt-1.5 truncate text-[14.5px] font-semibold text-ink">
           {step ? (d.action.steps[step.labelKey] ?? step.labelKey) : d.action.states[task.state]}
         </p>
-        <div className="mt-2 flex items-center gap-2">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#F1EDE7]">
+        <div className="mt-2.5 flex items-center gap-2.5">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas-deep">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-orange to-coral transition-[width] duration-500"
+              className="h-full rounded-full bg-orange transition-[width] duration-500"
               style={{ width: `${Math.max(4, progress)}%` }}
             />
           </div>
           <span className="shrink-0 text-[11px] font-semibold tabular text-muted">{progress}%</span>
-          <IconArrowRight size={14} className="shrink-0 text-muted/60" />
+          <IconArrowRight size={14} className="shrink-0 text-faint" />
         </div>
       </div>
     </Link>

@@ -1,4 +1,4 @@
-import { API_BASE, isElevenLabsActive } from './config'
+import { API_BASE, isElevenLabsActive, peekVoiceConfig } from './config'
 
 export interface ElevenLabsSpeakOptions {
   lang?: string
@@ -92,11 +92,30 @@ export async function speakWithElevenLabs(
 
   let response: Response
   try {
-    response = await fetch(`${API_BASE}/api/voice/tts`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text, lang: options.lang, rate: options.rate }),
-    })
+    if (API_BASE) {
+      response = await fetch(`${API_BASE}/api/voice/tts`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text, lang: options.lang, rate: options.rate }),
+      })
+    } else {
+      // No server: call ElevenLabs from the device with the build-time key.
+      const config = peekVoiceConfig()
+      const key = import.meta.env.VITE_ELEVENLABS_API_KEY?.trim() ?? ''
+      if (!key) return false
+      response = await fetch(
+        `https://api.elevenlabs.io/v1/text-to-speech/${config.voiceId}`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'xi-api-key': key },
+          body: JSON.stringify({
+            text,
+            model_id: config.ttsModel,
+            voice_settings: { stability: 0.5, similarity_boost: 0.75 },
+          }),
+        },
+      )
+    }
   } catch {
     return false
   }
@@ -123,13 +142,20 @@ export async function speakWithElevenLabs(
     const finish = (handled: boolean) => {
       if (settled) return
       settled = true
-      if (myToken !== token) return
-      URL.revokeObjectURL(url)
-      stopLevelLoop()
-      options.onLevel?.(0)
-      options.onEnd?.()
+      window.clearTimeout(guard)
+      if (myToken === token) {
+        URL.revokeObjectURL(url)
+        stopLevelLoop()
+        options.onLevel?.(0)
+        options.onEnd?.()
+      }
+      // Always settle: returning early on a token change used to leave the
+      // promise pending forever, which froze the UI in its speaking state and
+      // made every later tap look ignored.
       resolve(handled)
     }
+    // A stalled element (no ended, no error) must not wedge the turn either.
+    const guard = window.setTimeout(() => finish(false), 20000)
 
     el.onended = () => finish(true)
     el.onerror = () => {

@@ -21,7 +21,8 @@ export interface AuthState {
   /** True until Firebase has reported the initial auth state. */
   loading: boolean
   error: string | null
-  signInGoogle: () => Promise<void>
+  /** Resolves true only when the citizen actually signed in. */
+  signInGoogle: () => Promise<boolean>
   signInGuest: () => Promise<void>
   signOut: () => Promise<void>
 }
@@ -45,14 +46,17 @@ export function useAuth(): AuthState {
 
   useEffect(() => {
     const auth = getFirebaseAuth()
-    // Persist the session; ignore failure (e.g. storage disabled).
-    void setPersistence(auth, browserLocalPersistence).catch(() => {})
-
-    // Finish a Google redirect sign-in if the page was reloaded mid-flow.
-    void getRedirectResult(auth).catch((cause) => {
-      const msg = friendlyAuthError(cause)
-      if (msg) setError(msg)
-    })
+    // Native builds skip both of these. `browserLocalPersistence` never settles
+    // inside the iOS WKWebView, and a pending auth op holds Firebase's queue
+    // open, which blocks every later sign-in. The redirect flow cannot complete
+    // natively either.
+    if (!Capacitor.isNativePlatform()) {
+      void setPersistence(auth, browserLocalPersistence).catch(() => {})
+      void getRedirectResult(auth).catch((cause) => {
+        const msg = friendlyAuthError(cause)
+        if (msg) setError(msg)
+      })
+    }
 
     const unsubscribe = onAuthStateChanged(
       auth,
@@ -72,33 +76,46 @@ export function useAuth(): AuthState {
     const provider = new GoogleAuthProvider()
     provider.setCustomParameters({ prompt: 'select_account' })
     try {
-      await setPersistence(auth, browserLocalPersistence).catch(() => {})
       // A WebView cannot host the popup, and Google refuses to run OAuth in an
       // embedded WebView at all, so the JS redirect flow can never complete on
       // a native build. iOS uses the native Google sheet and exchanges the ID
       // token it returns for a Firebase credential.
       if (Capacitor.getPlatform() === 'ios') {
-        const result = await JansetuGoogleSignIn.signIn()
+        // Never touch persistence here: `setPersistence` hangs on WKWebView and
+        // a pending persistence op blocks `signInWithCredential` behind it.
+        // The timeout guards against a sheet whose promise never settles.
+        const result = await withTimeout(JansetuGoogleSignIn.signIn(), 20000, 'google-sheet-timeout')
         const credential = GoogleAuthProvider.credential(result.idToken)
-        await signInWithCredential(auth, credential)
-        return
+        // The exchange is one small HTTP call; if it has not settled in 15s
+        // something is wedged and the citizen deserves to be told, not left
+        // with a grey button.
+        await withTimeout(signInWithCredential(auth, credential), 15000, 'credential-timeout')
+        return true
       }
+      await setPersistence(auth, browserLocalPersistence).catch(() => {})
       if (Capacitor.isNativePlatform()) {
         // Android has no native Google sheet wired yet; say so instead of
         // leaving the button greyed out while a redirect that cannot complete.
         setError(
           'Google sign-in is not available in the Android build yet. Continue without an account — your complaints still work on this device.',
         )
-        return
+        return false
       }
       await signInWithPopup(auth, provider)
+      return true
     } catch (cause) {
       const message = (cause as { message?: string } | null)?.message ?? ''
-      if (message === 'redirect-unavailable') {
+      if (message === 'redirect-unavailable' || message === 'google-sheet-timeout') {
         setError(
-          'Google sign-in cannot complete inside the app. Continue without an account — your complaints still work on this device.',
+          'Google sign-in did not complete inside the app. Continue without an account — your complaints still work on this device.',
         )
-        return
+        return false
+      }
+      if (message === 'credential-timeout') {
+        setError(
+          'Google accepted the account but the app could not finish signing in. Please try again.',
+        )
+        return false
       }
       const code = (cause as { code?: string } | null)?.code ?? ''
       // Popup blocked / unsupported (common in webviews) → redirect instead.
@@ -110,13 +127,18 @@ export function useAuth(): AuthState {
       ) {
         try {
           await signInWithRedirect(auth, provider)
-          return
+          return true
         } catch (redirectCause) {
           setError(friendlyAuthError(redirectCause))
+          return false
         }
       } else {
-        setError(friendlyAuthError(cause))
+        // Never swallow the failure: an unrecognised cause (the native plugin
+        // rejects with a plain message, no Firebase code) must still reach the
+        // citizen, otherwise the button just resets and nothing explains why.
+        setError(friendlyAuthError(cause) ?? readableCause(cause))
       }
+      return false
     } finally {
       setLoading(false)
     }
@@ -165,4 +187,19 @@ function friendlyAuthError(cause: unknown): string | null {
     return 'This email already uses a different sign-in method.'
   }
   return 'Sign-in did not complete. Please try again.'
+}
+
+/** Last-resort text for causes that carry no Firebase error code. */
+function readableCause(cause: unknown): string {
+  const message = (cause as { message?: string } | null)?.message?.trim()
+  if (message) return `Google sign-in failed: ${message}`
+  return 'Google sign-in failed for an unknown reason. Please try again.'
+}
+
+/** Rejects with `tag` if the promise has not settled within `ms`. */
+function withTimeout<T>(promise: Promise<T>, ms: number, tag: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error(tag)), ms)),
+  ])
 }

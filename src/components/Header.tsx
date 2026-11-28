@@ -45,27 +45,27 @@ export function LanguageSheet({ open, onClose }: { open: boolean; onClose: () =>
                   onClose()
                 }}
                 className={cn(
-                  'flex w-full items-center gap-3.5 rounded-2xl border px-3.5 py-3.5 text-left transition-colors',
+                  'flex w-full items-center gap-3.5 rounded-card border px-3.5 py-3.5 text-left transition-colors duration-150',
                   selected
-                    ? 'border-orange/35 bg-[#FFF3EA]'
-                    : 'border-line bg-white hover:bg-[#FFFBF7]',
+                    ? 'border-orange/40 bg-orange-wash'
+                    : 'border-line bg-surface hover:bg-surface-sunk',
                 )}
               >
                 <span
                   className={cn(
-                    'flex size-11 shrink-0 items-center justify-center rounded-xl text-[0.9375rem] font-semibold',
-                    selected ? 'bg-white text-orange' : 'bg-peach text-ink/70',
+                    'flex size-11 shrink-0 items-center justify-center rounded-chip text-[0.9375rem] font-semibold',
+                    selected ? 'bg-surface text-orange' : 'bg-peach text-ink-mute',
                     SCRIPT_CLASS[option.id],
                   )}
                 >
                   {option.native.slice(0, 2)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block text-[0.96875rem] font-semibold text-ink', SCRIPT_CLASS[option.id])}>
+                  <span className={cn('block text-[1rem] font-semibold text-ink', SCRIPT_CLASS[option.id])}>
                     {option.native}
                   </span>
                   {option.hintKey && (
-                    <span className="mt-0.5 block text-[0.78125rem] leading-snug text-muted">
+                    <span className="mt-0.5 block text-[0.8125rem] leading-snug text-muted">
                       {d.languages[option.hintKey]}
                     </span>
                   )}
@@ -80,7 +80,7 @@ export function LanguageSheet({ open, onClose }: { open: boolean; onClose: () =>
           )
         })}
       </ul>
-      <p className="mt-3 px-1 pb-1 text-[0.75rem] leading-relaxed text-muted">
+      <p className="mt-3.5 px-1 pb-1 text-[0.75rem] leading-relaxed text-muted">
         {d.profile.voiceSupportBody}
       </p>
     </Sheet>
@@ -117,15 +117,15 @@ export function LanguagePill() {
         onClick={() => setOpen(true)}
         aria-label={d.header.changeLanguage}
         aria-haspopup="dialog"
-        className="flex h-[38px] items-center gap-1.5 rounded-full bg-white pl-1 pr-2 shadow-chip transition-transform active:scale-[0.97]"
+        className="flex h-11 items-center gap-1.5 rounded-chip bg-surface pl-1 pr-3 shadow-chip transition-transform duration-150 active:scale-[0.97]"
       >
-        <span className="flex size-[26px] items-center justify-center rounded-full bg-lavender text-indigo">
-          <IconLanguage size={14} stroke={2.2} />
+        <span className="flex size-[28px] items-center justify-center rounded-full bg-indigo-wash text-indigo">
+          <IconLanguage size={14} stroke={2} />
         </span>
         <span className="flex items-baseline gap-1.5">
           <span
             className={cn(
-              'text-[0.78125rem] font-bold text-ink',
+              'text-[0.8125rem] font-bold text-ink',
               voice.deva ? 'deva' : 'tracking-[0.02em]',
             )}
           >
@@ -133,7 +133,7 @@ export function LanguagePill() {
           </span>
           {ui.label !== voice.label && (
             <>
-              <span className="text-[0.75rem] text-muted/70">·</span>
+              <span className="text-[0.75rem] text-muted">·</span>
               <span
                 className={cn(
                   'text-[0.75rem] font-medium text-muted',
@@ -145,7 +145,7 @@ export function LanguagePill() {
             </>
           )}
         </span>
-        <IconChevronDown size={12} className="text-muted" stroke={2.4} />
+        <IconChevronDown size={12} className="text-faint" stroke={2.4} />
       </button>
       <LanguageSheet open={open} onClose={() => setOpen(false)} />
     </>
@@ -159,9 +159,9 @@ export function Header() {
   return (
     <header className="safe-x flex items-center justify-between gap-2 pb-1 pt-[max(14px,env(safe-area-inset-top))]">
       <div className="flex min-w-0 items-center gap-2.5">
-        <Logo size={57} variant="transparent" />
-        <div className="truncate whitespace-nowrap text-[1.09375rem] font-extrabold leading-none tracking-[0.05em] text-ink">
-          <span className="deva text-[1.3125rem]">जन</span>Jansetu
+        <Logo size={54} variant="transparent" />
+        <div className="truncate whitespace-nowrap text-[1.125rem] font-extrabold leading-none tracking-[0.05em] text-ink">
+          <span className="deva text-[1.375rem]">जन</span>SETU
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -169,9 +169,9 @@ export function Header() {
         <Link
           to="/profile"
           aria-label={name ? `${d.header.profile} — ${name}` : d.header.profile}
-          className="rounded-full transition-transform active:scale-[0.96]"
+          className="rounded-full transition-transform duration-150 active:scale-[0.96]"
         >
-          <Avatar size={40} />
+          <Avatar size={44} />
         </Link>
       </div>
     </header>

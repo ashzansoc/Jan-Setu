@@ -68,6 +68,8 @@
 	<true/>
   <key>NSMicrophoneUsageDescription</key>
   <string>JANSETU needs the microphone to hear your complaint in your own language and to read confirmations back to you.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>JANSETU uses speech recognition to turn what you say into a complaint in your own language. iOS terminates the app without this description.</string>
   <key>NSCameraUsageDescription</key>
   <string>JANSETU uses the camera to attach a photo of the problem to your complaint, if you choose to add one.</string>
   <key>NSLocationWhenInUseUsageDescription</key>

@@ -79,11 +79,11 @@ export function Sheet({
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center">
           <motion.div
-            className="absolute inset-0 bg-[#1B140F]/45 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-[#1B140F]/40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
+            transition={{ duration: 0.2 }}
             onClick={dismissible ? onClose : undefined}
           />
           <motion.div
@@ -92,7 +92,7 @@ export function Sheet({
             aria-modal="true"
             aria-labelledby={labelledBy}
             className={cn(
-              'relative w-full max-w-[560px] rounded-t-sheet bg-ivory px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-18px_60px_-20px_rgba(23,23,29,0.4)]',
+              'relative w-full max-w-[560px] rounded-t-sheet bg-canvas px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-18px_60px_-24px_rgba(23,23,29,0.38)]',
               className,
             )}
             initial={{ y: '100%' }}
@@ -106,9 +106,9 @@ export function Sheet({
               if (info.offset.y > 110 || info.velocity.y > 700) onClose()
             }}
           >
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15" aria-hidden />
+            <div className="mx-auto mb-3.5 h-1 w-10 rounded-full bg-line-strong" aria-hidden />
             {(title || dismissible) && (
-              <div className="mb-3 flex items-start gap-3">
+              <div className="mb-3.5 flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   {title && (
                     <h2 id={labelledBy} className="text-[1.1875rem] font-bold leading-snug text-ink">
@@ -116,7 +116,7 @@ export function Sheet({
                     </h2>
                   )}
                   {description && (
-                    <p className="mt-1 text-[0.84375rem] leading-relaxed text-muted">{description}</p>
+                    <p className="mt-1 text-[0.875rem] leading-relaxed text-muted">{description}</p>
                   )}
                 </div>
                 {dismissible && (
@@ -124,15 +124,15 @@ export function Sheet({
                     type="button"
                     onClick={onClose}
                     aria-label={d.actions.close}
-                    className="-mr-1 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-full text-muted transition-all hover:bg-black/[0.05] hover:text-ink active:scale-90"
+                    className="-mr-1.5 -mt-1 flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-ink/[0.05] hover:text-ink active:scale-90"
                   >
-                    <IconX size={18} />
+                    <IconX size={19} />
                   </button>
                 )}
               </div>
             )}
             <div className="max-h-[60svh] overflow-y-auto overscroll-contain">{children}</div>
-            {footer && <div className="mt-4">{footer}</div>}
+            {footer && <div className="mt-4.5">{footer}</div>}
           </motion.div>
         </div>
       )}

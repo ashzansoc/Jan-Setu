@@ -17,9 +17,9 @@ export function ActionTaskCard({ task }: { task: ActionTask }) {
       to={`/actions/${task.id}`}
       data-testid="action-task-card"
       data-state={task.state}
-      className="block rounded-card bg-white px-4 py-3.5 shadow-card transition-transform active:scale-[0.99]"
+      className="block rounded-card bg-surface px-4 py-4 shadow-card transition-transform duration-150 active:scale-[0.99]"
     >
-      <div className="flex items-start gap-2">
+      <div className="flex items-start gap-2.5">
         <div className="min-w-0 flex-1">
           <h3 className="text-[14.5px] font-bold leading-snug text-ink">
             {task.intent?.goals[0]?.description ?? d.action.newTask}
@@ -29,19 +29,19 @@ export function ActionTaskCard({ task }: { task: ActionTask }) {
           </p>
         </div>
         <TaskStateBadge state={task.state} className="mt-0.5" />
-        <IconChevronRight size={15} className="mt-1 shrink-0 text-muted/50" />
+        <IconChevronRight size={15} className="mt-1 shrink-0 text-faint" />
       </div>
 
-      <div className="mt-2.5 flex items-center gap-2">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#F1EDE7]">
+      <div className="mt-3 flex items-center gap-2.5">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas-deep">
           <div
             className={cn(
               'h-full rounded-full transition-[width] duration-500',
               task.state === 'failed'
-                ? 'bg-[#C0394A]'
+                ? 'bg-danger'
                 : task.state === 'completed'
                   ? 'bg-success'
-                  : 'bg-gradient-to-r from-orange to-coral',
+                  : 'bg-orange',
             )}
             style={{ width: `${Math.max(4, progress)}%` }}
           />

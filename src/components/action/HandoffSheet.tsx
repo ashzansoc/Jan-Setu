@@ -71,7 +71,7 @@ export function HandoffSheet({ task }: { task: ActionTask }) {
             </Button>
           </div>
         ) : isDocument ? (
-          <Button full size="lg" onClick={() => fileRef.current?.click()} icon={<IconUpload size={16} strokeWidth={2.3} />}>
+          <Button full size="lg" onClick={() => fileRef.current?.click()} icon={<IconUpload size={16} strokeWidth={2} />}>
             {d.action.handoff.document}
           </Button>
         ) : (
@@ -83,13 +83,13 @@ export function HandoffSheet({ task }: { task: ActionTask }) {
     >
       <div className="pb-1">
         <div className="flex items-start gap-2.5 rounded-2xl bg-[#FFF6EE] px-3.5 py-3">
-          <IconShieldExclamation size={16} strokeWidth={2.3} className="mt-0.5 shrink-0 text-[#C08018]" />
+          <IconShieldExclamation size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-[#C08018]" />
           <p className="text-[12.5px] leading-relaxed text-[#7A5A22]">{handoff.reason}</p>
         </div>
 
         {isApproval && (
           <div className="mt-3 rounded-2xl border border-line bg-white px-4 py-3">
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">
+            <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-muted">
               {d.action.plan}
             </p>
             <p className="mt-1 text-[14px] font-semibold text-ink">

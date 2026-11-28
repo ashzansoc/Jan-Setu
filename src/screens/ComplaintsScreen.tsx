@@ -162,13 +162,13 @@ export function ComplaintsScreen() {
           <div className="min-w-0">
             <p
               className={cn(
-                'text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-muted',
+                'eyebrow',
                 lang === 'en' && 'deva text-[0.75rem] normal-case tracking-normal',
               )}
             >
               {d.complaints.eyebrow}
             </p>
-            <h1 className="mt-0.5 text-[1.625rem] font-extrabold leading-tight tracking-[-0.015em] text-ink">
+            <h1 className="mt-1 text-[1.75rem] font-extrabold leading-[1.15] text-ink">
               {d.complaints.title}
             </h1>
           </div>
@@ -178,9 +178,9 @@ export function ComplaintsScreen() {
               data-testid="open-sort"
               onClick={() => setSortOpen(true)}
               aria-label={d.complaints.filterMenu}
-              className="flex size-[42px] items-center justify-center rounded-full bg-white text-ink shadow-chip transition-transform active:scale-95"
+              className="flex size-11 items-center justify-center rounded-full bg-surface text-ink shadow-chip transition-transform duration-150 active:scale-95"
             >
-              <IconAdjustmentsHorizontal size={18} stroke={2.2} />
+              <IconAdjustmentsHorizontal size={18} stroke={2} />
             </button>
             <button
               type="button"
@@ -188,7 +188,7 @@ export function ComplaintsScreen() {
               aria-label={d.header.profile}
               className="rounded-full transition-transform active:scale-95"
             >
-              <Avatar size={42} />
+              <Avatar size={44} />
             </button>
           </div>
         </header>
@@ -207,7 +207,7 @@ export function ComplaintsScreen() {
         </div>
 
         {searchError && (
-          <p className="safe-x mt-1.5 text-[0.71875rem] leading-relaxed text-[#A65A50]">{searchError}</p>
+          <p className="safe-x mt-1.5 text-[0.75rem] leading-relaxed text-danger">{searchError}</p>
         )}
 
         {/* ---------------- Summary ---------------- */}
@@ -246,17 +246,17 @@ export function ComplaintsScreen() {
               exit={{ opacity: 0, height: 0 }}
               className="safe-x overflow-hidden"
             >
-              <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FFF3EA] px-3 py-2">
-                <p className="min-w-0 flex-1 truncate text-[0.75rem] font-medium text-[#8A4A20]">
+              <div className="mt-3 flex items-center gap-2 rounded-btn bg-orange-wash px-3 py-2.5">
+                <p className="min-w-0 flex-1 truncate text-[0.75rem] font-medium text-orange-deep">
                   {d.complaints.resultsFor(describeQuery(parsed, queryLang) ?? parsed.raw, searched?.length ?? 0)}
                 </p>
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label={d.actions.close}
-                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/70 text-[#8A4A20]"
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/70 text-orange-deep"
                 >
-                  <IconX size={13} stroke={2.6} />
+                  <IconX size={13} stroke={2} />
                 </button>
               </div>
             </motion.div>
@@ -269,7 +269,7 @@ export function ComplaintsScreen() {
             <SectionHeader>{d.complaints.sections.results}</SectionHeader>
             <div className="safe-x space-y-3">
               {searched.length === 0 ? (
-                <p className="rounded-card border border-dashed border-line-strong bg-white/60 px-4 py-6 text-center text-[0.8125rem] leading-relaxed text-muted">
+                <p className="rounded-card border border-dashed border-line-strong bg-surface/60 px-4 py-6 text-center text-[0.8125rem] leading-relaxed text-muted">
                   {d.complaints.noResults(parsed?.raw ?? '')}
                 </p>
               ) : (
@@ -311,13 +311,7 @@ export function ComplaintsScreen() {
                 onClick={startNew}
                 whileTap={{ scale: 0.94 }}
                 aria-label={d.complaints.newComplaint}
-                className="-mb-1 -mt-1 flex size-[52px] shrink-0 items-center justify-center rounded-full text-white"
-                style={{
-                  background:
-                    'radial-gradient(120% 110% at 30% 20%, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 45%), linear-gradient(148deg, #FF9C4F 0%, #FF7A36 40%, #F4515F 100%)',
-                  boxShadow:
-                    '0 14px 30px -10px rgba(244,81,98,0.6), 0 4px 10px -6px rgba(255,118,47,0.6)',
-                }}
+                className="-mb-1 -mt-1 flex size-[52px] shrink-0 items-center justify-center rounded-full bg-orange text-white shadow-[0_12px_26px_-10px_rgba(232,98,31,0.75)]"
               >
                 <IconMicrophone size={21} stroke={2.5} />
               </motion.button>
@@ -349,12 +343,12 @@ export function ComplaintsScreen() {
                     type="button"
                     data-testid="resolved-see-all"
                     onClick={() => setShowAllResolved((value) => !value)}
-                    className="flex items-center gap-0.5 text-[0.78125rem] font-semibold text-indigo"
+                    className="flex h-11 items-center gap-0.5 px-1 text-[0.8125rem] font-semibold text-indigo"
                   >
                     {showAllResolved ? d.complaints.seeFewer : d.complaints.seeAll(resolved.length)}
                     <IconChevronDown
                       size={14}
-                      stroke={2.6}
+                      stroke={2}
                       className={cn('transition-transform', showAllResolved && 'rotate-180')}
                     />
                   </button>
@@ -381,14 +375,14 @@ export function ComplaintsScreen() {
         {/* ---------------- Empty ---------------- */}
         {nothingVisible && !searching && (
           <div className="safe-x mt-5">
-            <div className="rounded-card border border-dashed border-line-strong bg-white/60 px-5 py-9 text-center">
-              <p className="text-[0.84375rem] leading-relaxed text-muted">
+            <div className="rounded-card border border-dashed border-line-strong bg-surface/60 px-5 py-9 text-center">
+              <p className="text-[0.875rem] leading-relaxed text-muted">
                 {complaints.length === 0 ? d.complaints.empty : d.complaints.emptyFilter}
               </p>
               <button
                 type="button"
                 onClick={startNew}
-                className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[0.8125rem] font-semibold text-white"
+                className="mt-3 inline-flex h-11 items-center gap-2 rounded-chip bg-ink px-4 text-[0.8125rem] font-semibold text-white"
               >
                 <IconMicrophone size={15} stroke={2.4} />
                 {d.complaints.newComplaint}
@@ -397,7 +391,7 @@ export function ComplaintsScreen() {
           </div>
         )}
 
-        <p className="safe-x mt-6 px-3 text-center text-[0.71875rem] leading-relaxed text-muted">
+        <p className="safe-x mt-6 px-3 text-center text-[0.75rem] leading-relaxed text-muted">
           {d.complaints.footerNote}
         </p>
       </div>
@@ -449,20 +443,20 @@ function ResultRow({ complaint, onOpen }: { complaint: Complaint; onOpen: () => 
       data-status={complaint.status}
       data-reference={complaint.reference ?? ''}
       onClick={onOpen}
-      className="flex w-full items-center gap-3 rounded-card bg-white px-4 py-3 text-left shadow-card transition-transform active:scale-[0.99]"
+      className="flex min-h-[64px] w-full items-center gap-3 rounded-card bg-surface px-4 py-3 text-left shadow-card transition-transform duration-150 active:scale-[0.99]"
     >
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[0.90625rem] font-bold text-ink">
+        <p className="truncate text-[0.9375rem] font-bold text-ink">
           {displayTitle(complaint, lang)}
         </p>
         <p className="mt-0.5 truncate text-[0.75rem] text-muted">
           {complaint.reference ?? complaint.location.label}
         </p>
       </div>
-      <span className="shrink-0 rounded-full bg-[#F4EFE9] px-2 py-1 text-[0.65625rem] font-bold text-ink/70">
+      <span className="shrink-0 rounded-chip bg-canvas-deep px-2.5 py-1 text-[0.6875rem] font-bold text-ink-mute">
         {d.lifecycle[complaint.status]}
       </span>
-      <IconChevronRight size={15} className="shrink-0 text-muted/50" />
+      <IconChevronRight size={15} className="shrink-0 text-faint" />
     </button>
   )
 }

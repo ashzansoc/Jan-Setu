@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'ink'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'ink' | 'danger'
 type Size = 'sm' | 'md' | 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -14,17 +14,20 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   nowrap?: boolean
 }
 
+/* Flat fills. The primary is a solid brand orange — no gradient — so the label
+   contrast stays identical in every state. */
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    'bg-gradient-to-br from-orange-bright to-coral text-white shadow-[0_10px_24px_-12px_rgba(244,81,98,0.75)] hover:brightness-[1.03] active:brightness-95',
-  secondary: 'bg-white text-ink border border-line-strong hover:bg-[#FFFBF7]',
-  ghost: 'bg-transparent text-ink hover:bg-black/[0.04]',
-  ink: 'bg-ink text-white shadow-[0_10px_24px_-14px_rgba(23,23,29,0.9)] hover:bg-[#22222a]',
+  primary: 'bg-orange text-white hover:brightness-[1.04] active:brightness-95',
+  secondary: 'bg-surface text-ink border border-line-strong hover:bg-surface-sunk',
+  ghost: 'bg-transparent text-ink hover:bg-ink/[0.05]',
+  ink: 'bg-ink text-white hover:bg-ink-soft',
+  danger: 'bg-danger text-white hover:brightness-[1.04] active:brightness-95',
 }
 
+/* Every size clears the 44pt iOS touch target. */
 const SIZES: Record<Size, string> = {
-  sm: 'h-10 px-4 text-[0.875rem] rounded-xl gap-2',
-  md: 'h-[52px] px-5 text-[0.96875rem] rounded-btn gap-2.5',
+  sm: 'h-11 px-4 text-[0.875rem] rounded-btn gap-2',
+  md: 'h-[52px] px-5 text-[1rem] rounded-btn gap-2.5',
   lg: 'h-[56px] px-6 text-[1rem] rounded-btn gap-3',
 }
 
@@ -42,7 +45,9 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex select-none items-center justify-center font-semibold transition-[transform,filter,background-color,box-shadow] duration-150 active:scale-[0.975] disabled:pointer-events-none disabled:opacity-55',
+        'inline-flex select-none items-center justify-center font-semibold',
+        'transition-[transform,filter,background-color,box-shadow] duration-150 ease-[var(--ease-out-soft)]',
+        'active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
         VARIANTS[variant],
         SIZES[size],
         full && 'w-full',

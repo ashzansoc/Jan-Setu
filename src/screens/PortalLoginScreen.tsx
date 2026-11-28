@@ -97,74 +97,73 @@ export function PortalLoginScreen() {
     <div className="app-bloom min-h-svh">
       <div className="mx-auto flex min-h-svh w-full max-w-[560px] flex-col">
         {/* ---------- Browser chrome ---------- */}
-        <header className="safe-x sticky top-0 z-30 shrink-0 border-b border-line bg-card/95 pb-2.5 pt-[max(12px,env(safe-area-inset-top))] shadow-sm backdrop-blur">
+        <header className="safe-x sticky top-0 z-30 shrink-0 border-b border-line bg-canvas/95 pb-2.5 pt-[max(12px,env(safe-area-inset-top))] backdrop-blur">
           <div className="mb-2 flex items-center justify-between">
             <button
               type="button"
               onClick={() => navigate(-1)}
               aria-label="Go back"
-              className="flex size-8 items-center justify-center rounded-full text-ink transition-all hover:bg-black/5 active:scale-95"
+              className="-ml-1.5 flex size-11 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-ink/[0.05] active:scale-95"
             >
-              <IconArrowLeft size={20} stroke={2.2} />
+              <IconArrowLeft size={20} stroke={2} />
             </button>
             <div className="text-center">
               <h1 className="text-[0.75rem] font-semibold uppercase tracking-wide text-ink">
                 सुरक्षित सरकारी पोर्टल
               </h1>
-              <p className="text-[0.625rem] font-medium text-muted">Secure Govt Portal Sandbox</p>
+              <p className="text-[0.6875rem] font-medium text-muted">Secure Govt Portal Sandbox</p>
             </div>
             <button
               type="button"
               onClick={() => navigate('/')}
               aria-label="Close portal"
-              className="flex size-8 items-center justify-center rounded-full text-muted transition-all hover:bg-black/5 active:scale-95"
+              className="-mr-1.5 flex size-11 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-ink/[0.05] hover:text-ink active:scale-95"
             >
               <IconX size={16} />
             </button>
           </div>
 
           {/* address bar */}
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-peach/40 px-2.5 py-1.5 shadow-inner">
-            <div className="flex shrink-0 items-center gap-1 rounded-md bg-emerald-100/70 px-1.5 py-0.5 text-[0.6875rem] font-medium text-emerald-700">
+          <div className="flex items-center gap-2 rounded-btn border border-line bg-peach/50 px-2.5 py-2">
+            <div className="flex shrink-0 items-center gap-1 rounded-[6px] bg-success-wash px-2 py-1 text-[0.6875rem] font-medium text-success">
               <IconLock size={12} fill="currentColor" />
-              <span className="text-[0.625rem] font-bold">NIC</span>
+              <span className="text-[0.6875rem] font-bold">NIC</span>
             </div>
             <div className="min-w-0 flex-1 truncate font-mono text-[0.6875rem] tracking-tight text-muted">
               https://<span className="font-semibold text-ink">mcdonline.nic.in</span>/citizen/portal/login
             </div>
-            <button aria-label="Refresh" className="text-muted/70 hover:text-ink">
+            <button aria-label="Refresh" className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:text-ink">
               <IconRotateClockwise size={14} />
             </button>
           </div>
 
           {/* copilot active */}
           <div className="mt-1.5 flex items-center justify-between px-0.5 text-[0.6875rem]">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-800">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+            <div className="inline-flex items-center gap-1.5 rounded-chip bg-success-wash px-2.5 py-1 font-medium text-success">
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-70" />
+                <span className="relative inline-flex size-2 rounded-full bg-success" />
               </span>
-              <span className="text-[0.625rem] font-semibold tracking-wide">🤖 AI BROWSER COPILOT ACTIVE</span>
+              <span className="text-[0.6875rem] font-semibold tracking-wide">AI BROWSER COPILOT ACTIVE</span>
             </div>
-            <span className="font-mono text-[0.625rem] text-muted/70">TLS 1.3 • AES-256</span>
+            <span className="font-mono text-[0.6875rem] text-muted">TLS 1.3 • AES-256</span>
           </div>
         </header>
 
         {/* ---------- Scrollable body ---------- */}
         <main className="no-scrollbar flex-1 space-y-3.5 overflow-y-auto px-3 pb-6 pt-3">
           {/* AI guidance card */}
-          <section className="relative overflow-hidden rounded-2xl border border-orange-200/90 bg-gradient-to-br from-[#FFF7ED] via-[#FFF3EB] to-orange-50 p-3.5 shadow-sm">
-            <div className="pointer-events-none absolute -bottom-3 -right-3 h-16 w-16 rounded-full bg-orange-200/30 blur-xl" />
+          <section className="relative overflow-hidden rounded-card border border-orange/25 bg-orange-wash p-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-orange to-amber-500 text-lg font-bold text-white shadow-md shadow-orange-500/20">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-orange text-[1.0625rem] font-bold text-white">
                 ज
               </div>
-              <div className="flex-1 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[0.6875rem] font-bold uppercase tracking-wider text-orange-600">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="eyebrow text-orange-deep">
                     JANSETU Voice AI (जनसेतु मित्र)
                   </span>
-                  <span className="rounded border border-orange-100 bg-white/80 px-1.5 py-0.5 text-[0.625rem] font-medium text-muted">
+                  <span className="shrink-0 rounded-chip bg-surface px-2 py-0.5 text-[0.6875rem] font-medium text-muted">
                     Live Assist
                   </span>
                 </div>
@@ -176,19 +175,19 @@ export function PortalLoginScreen() {
                 </p>
               </div>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-orange-200/60 pt-2.5">
+            <div className="mt-3.5 flex items-center justify-between border-t border-orange/20 pt-3">
               <button
                 onClick={() => void listenGuidance()}
-                className="inline-flex items-center gap-2 rounded-full border border-orange-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-sm transition-all hover:bg-orange-50 active:scale-95"
+                className="inline-flex h-11 items-center gap-2 rounded-chip bg-surface px-3.5 text-[0.75rem] font-semibold text-ink transition-transform duration-150 active:scale-95"
               >
-                <IconVolume size={15} className="text-orange" />
+                <IconVolume size={15} className="text-orange-deep" />
                 <span>सुनें (Listen)</span>
               </button>
-              <div className="flex items-center gap-0.5 px-2">
+              <div className="flex items-center gap-0.5 px-2" aria-hidden>
                 {[10, 16, 20, 12, 18, 8].map((h, i) => (
                   <span
                     key={i}
-                    className={cn('w-0.5 rounded-full', guidancePlaying ? 'bg-orange animate-[bar-bounce_0.8s_ease-in-out_infinite]' : 'bg-orange-400')}
+                    className={cn('w-0.5 rounded-full', guidancePlaying ? 'animate-[bar-bounce_0.8s_ease-in-out_infinite] bg-orange' : 'bg-orange/45')}
                     style={{ height: h, animationDelay: `${i * 0.1}s` }}
                   />
                 ))}
@@ -207,7 +206,7 @@ export function PortalLoginScreen() {
               </div>
               <div className="flex-1 leading-tight">
                 <h2 className="text-xs font-bold tracking-wide">दिल्ली नगर निगम • MCD PORTAL</h2>
-                <p className="text-[0.625rem] text-stone-300">जन शिकायत निवारण प्रणाली (Public Grievance Portal)</p>
+                <p className="text-[0.6875rem] text-stone-300">जन शिकायत निवारण प्रणाली (Public Grievance Portal)</p>
               </div>
               <span className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono text-[0.5625rem] text-stone-200">
                 FORM 42-A
@@ -221,7 +220,7 @@ export function PortalLoginScreen() {
                   <span className="text-[0.6875rem] font-bold uppercase tracking-wider text-stone-500">
                     भाग 1: स्वचालित प्रविष्टियाँ (AI Filled)
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[0.625rem] font-semibold text-emerald-700">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[0.6875rem] font-semibold text-emerald-700">
                     <IconCheck size={12} className="text-emerald-600" /> AI Completed
                   </span>
                 </div>
@@ -231,15 +230,12 @@ export function PortalLoginScreen() {
                 <FilledField label="वार्ड / क्षेत्र (Ward & Zone)" value={filled.ward} tag="✓ Geo-mapped" />
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-[0.6875rem]">
-                    <label className="font-medium text-stone-700">शिकायत विवरण (Complaint Details)</label>
-                    <span className="text-[0.625rem] font-semibold text-emerald-700">✓ Voice transcribed</span>
+                    <span className="font-medium text-stone-900">शिकायत विवरण (Complaint Details)</span>
+                    <span className="text-[0.6875rem] font-semibold text-emerald-700">✓ Voice transcribed</span>
                   </div>
-                  <textarea
-                    readOnly
-                    rows={2}
-                    value={filled.details}
-                    className="w-full resize-none cursor-not-allowed rounded-lg border border-emerald-300 bg-emerald-50/40 px-2.5 py-1.5 text-xs font-normal leading-relaxed text-ink focus:outline-none"
-                  />
+                  <div className="w-full rounded-lg border border-emerald-300/70 bg-emerald-50/40 px-2.5 py-2 text-xs font-normal leading-relaxed text-ink">
+                    {filled.details}
+                  </div>
                 </div>
               </div>
 
@@ -249,7 +245,7 @@ export function PortalLoginScreen() {
                   <IconLock size={16} className="shrink-0 text-amber-700" />
                   <span>🔒 Citizen Credential Vault</span>
                 </div>
-                <p className="text-[0.625rem] leading-tight text-amber-900">
+                <p className="text-[0.6875rem] leading-tight text-amber-900">
                   AI cannot view or enter passwords/captchas. Privacy is 100% protected.
                 </p>
 
@@ -259,7 +255,7 @@ export function PortalLoginScreen() {
                     <label htmlFor="aadhaar" className="font-bold text-ink">
                       आधार संख्या (Aadhaar / Citizen ID) <span className="text-coral">*</span>
                     </label>
-                    <span className="text-[0.625rem] font-medium text-amber-800">आपको भरना है</span>
+                    <span className="text-[0.6875rem] font-medium text-amber-800">आपको भरना है</span>
                   </div>
                   <div className="relative">
                     <input
@@ -268,17 +264,17 @@ export function PortalLoginScreen() {
                       value={aadhaar}
                       onChange={(e) => setAadhaar(normalizeAadhaar(e.target.value))}
                       placeholder="xxxx xxxx xxxx"
-                      className="w-full rounded-lg border-2 border-amber-500 bg-white px-3 py-2 pr-20 font-mono text-sm font-semibold tracking-wider text-ink shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      className="h-12 w-full rounded-btn border-2 border-amber-600 bg-white pl-3 pr-20 font-mono text-sm font-semibold tracking-wider text-ink shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                     <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
                       {aadhaarDict.listening && (
-                        <span className="max-w-[64px] truncate text-[0.625rem] text-amber-700">{aadhaarDict.interim}</span>
+                        <span className="max-w-[64px] truncate text-[0.6875rem] text-amber-700">{aadhaarDict.interim}</span>
                       )}
                       <button
                         onClick={() => (aadhaarDict.listening ? aadhaarDict.stop() : aadhaarDict.start())}
                         aria-label="Speak Aadhaar"
                         className={cn(
-                          'flex size-7 items-center justify-center rounded-full transition-all active:scale-90',
+                          'flex size-11 items-center justify-center rounded-full transition-transform duration-150 active:scale-90',
                           aadhaarDict.listening ? 'bg-coral text-white' : 'bg-amber-100 text-amber-800',
                         )}
                       >
@@ -288,7 +284,7 @@ export function PortalLoginScreen() {
                     </div>
                   </div>
                   {aadhaarDict.error && (
-                    <p className="text-[0.625rem] text-coral">Voice unavailable — please type the number.</p>
+                    <p className="text-[0.6875rem] text-coral">Voice unavailable — please type the number.</p>
                   )}
                 </div>
 
@@ -298,7 +294,7 @@ export function PortalLoginScreen() {
                     <label htmlFor="captcha" className="font-bold text-ink">
                       सुरक्षा कोड (Security Captcha) <span className="text-coral">*</span>
                     </label>
-                    <span className="rounded bg-red-50 px-1.5 py-0.5 text-[0.625rem] font-bold text-red-600">
+                    <span className="rounded bg-red-50 px-1.5 py-0.5 text-[0.6875rem] font-bold text-red-600">
                       अनिवार्य (Mandatory)
                     </span>
                   </div>
@@ -312,14 +308,14 @@ export function PortalLoginScreen() {
                         setCaptchaInput('')
                       }}
                       aria-label="Reload captcha"
-                      className="flex size-9 items-center justify-center rounded-lg border border-stone-300 bg-stone-100 text-stone-700 transition-transform active:rotate-45"
+                      className="flex size-11 items-center justify-center rounded-btn border border-stone-300 bg-stone-100 text-stone-900 transition-transform duration-150 active:rotate-45"
                     >
                       <IconRotateClockwise size={16} />
                     </button>
                     <button
                       onClick={playCaptchaAudio}
-                      aria-label="IconPlayerPlay audio captcha"
-                      className="flex h-9 items-center gap-1 rounded-lg border border-stone-300 bg-stone-100 px-2 text-[0.6875rem] font-semibold text-stone-700"
+                      aria-label="Play the captcha code aloud"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-btn border border-stone-300 bg-stone-100 text-stone-900"
                     >
                       <IconVolume size={14} />
                     </button>
@@ -331,13 +327,13 @@ export function PortalLoginScreen() {
                       maxLength={6}
                       onChange={(e) => setCaptchaInput(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase())}
                       placeholder="Enter code above (ऊपर दिया कोड लिखें)"
-                      className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 pr-11 font-mono text-xs uppercase text-ink focus:border-orange focus:outline-none focus:ring-1 focus:ring-orange"
+                      className="h-11 w-full rounded-btn border border-stone-300 bg-white pl-3 pr-12 font-mono text-xs uppercase text-ink focus:border-orange focus:outline-none focus:ring-1 focus:ring-orange"
                     />
                     <button
                       onClick={() => (captchaDict.listening ? captchaDict.stop() : captchaDict.start())}
                       aria-label="Speak captcha"
                       className={cn(
-                        'absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full transition-all active:scale-90',
+                        'absolute right-1.5 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full transition-transform duration-150 active:scale-90',
                         captchaDict.listening ? 'bg-coral text-white' : 'bg-amber-100 text-amber-800',
                       )}
                     >
@@ -345,14 +341,14 @@ export function PortalLoginScreen() {
                     </button>
                   </div>
                   {captchaDict.listening && (
-                    <p className="text-[0.625rem] text-amber-700">Listening… {captchaDict.interim}</p>
+                    <p className="text-[0.6875rem] text-amber-700">Listening… {captchaDict.interim}</p>
                   )}
                 </div>
               </div>
             </div>
 
             {/* AI status ticker */}
-            <div className="flex items-center gap-2 border-t border-line bg-peach/40 px-3.5 py-2 font-mono text-[0.625rem] text-muted">
+            <div className="flex items-center gap-2 border-t border-line bg-peach/40 px-3.5 py-2 font-mono text-[0.6875rem] text-muted">
               <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-500" />
               <p className="truncate">
                 <span className="font-bold text-ink">AI Status:</span>{' '}
@@ -363,30 +359,30 @@ export function PortalLoginScreen() {
         </main>
 
         {/* ---------- Fixed action bar ---------- */}
-        <footer className="safe-x z-40 shrink-0 space-y-2.5 border-t border-line bg-card p-4 pb-[max(16px,env(safe-area-inset-bottom))] shadow-lg">
+        <footer className="safe-x z-40 shrink-0 space-y-2.5 border-t border-line bg-canvas p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
           <button
             disabled={!canSubmit}
             onClick={() => navigate('/preview')}
             className={cn(
-              'flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange via-[#FF6A2B] to-orange-600 px-4 py-3.5 text-sm font-bold tracking-wide text-white shadow-md shadow-orange-500/25 transition-all active:scale-[0.99]',
-              canSubmit ? 'ring-4 ring-orange-300' : 'opacity-60',
+              'flex min-h-[52px] w-full items-center justify-center gap-2 rounded-btn bg-orange px-4 text-sm font-bold tracking-wide text-white transition-transform duration-150 active:scale-[0.99]',
+              canSubmit ? '' : 'opacity-60',
             )}
           >
             <span>आगे बढ़ें और AI से सबमिट कराएं</span>
-            <span className="text-xs font-semibold opacity-90">(Verify &amp; Submit)</span>
-            <IconArrowRight size={16} className="ml-0.5" />
+            <span className="text-xs font-semibold text-white/90">(Verify &amp; Submit)</span>
+            <IconArrowRight size={16} className="ml-0.5 shrink-0" aria-hidden />
           </button>
           <div className="text-center">
             <button
               onClick={() => navigate('/')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-ink"
+              className="inline-flex min-h-[44px] items-center gap-1 px-2 text-xs font-semibold text-muted transition-colors duration-150 hover:text-ink"
             >
-              <IconArrowLeft size={14} />
+              <IconArrowLeft size={14} aria-hidden />
               <span>वापस जाएं (Back to JANSETU Voice)</span>
             </button>
           </div>
-          <p className="text-center text-[0.59375rem] font-medium leading-tight text-muted/70">
-            🛡️ Protected by end-to-end encrypted session. Government of India compliant (IT Act 2000).
+          <p className="text-center text-[0.59375rem] font-medium leading-tight text-muted">
+            Protected by end-to-end encrypted session. Government of India compliant (IT Act 2000).
           </p>
         </footer>
       </div>
@@ -407,18 +403,18 @@ function FilledField({
 }) {
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between text-[0.6875rem]">
-        <label className="font-medium text-stone-700">{label}</label>
-        <span className="flex items-center gap-0.5 text-[0.625rem] font-semibold text-emerald-700">{tag}</span>
+      <div className="flex items-center justify-between gap-2 text-[0.6875rem]">
+        <span className="font-medium text-stone-900">{label}</span>
+        <span className="flex shrink-0 items-center gap-0.5 text-[0.6875rem] font-semibold text-emerald-800">{tag}</span>
       </div>
-      <input
-        readOnly
-        value={value}
+      <div
         className={cn(
-          'w-full cursor-not-allowed rounded-lg border border-emerald-300 bg-emerald-50/40 px-2.5 py-1.5 text-xs text-ink focus:outline-none',
+          'w-full rounded-lg border border-emerald-300/70 bg-emerald-50/40 px-2.5 py-2 text-xs text-ink',
           mono ? 'font-mono font-medium' : 'font-semibold',
         )}
-      />
+      >
+        {value}
+      </div>
     </div>
   )
 }

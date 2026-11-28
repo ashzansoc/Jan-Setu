@@ -82,15 +82,15 @@ export function ComplaintDetailScreen() {
             <h1 className="truncate text-[1.0625rem] font-bold leading-tight text-ink">
               {displayTitle(complaint, lang)}
             </h1>
-            <p className="truncate text-[0.78125rem] text-muted">{metaLine(complaint, lang, d)}</p>
+            <p className="truncate text-[0.8125rem] text-muted">{metaLine(complaint, lang, d)}</p>
           </div>
         </div>
 
         <div className="safe-x">
-          <div className="rounded-card bg-white px-4 pb-4 pt-4 shadow-card">
+          <div className="rounded-card bg-surface px-4 pb-4 pt-4 shadow-card">
             <div className="flex items-start justify-between gap-2">
-              <p className="flex min-w-0 items-center gap-1.5 text-[0.78125rem] text-muted">
-                <IconMapPin size={12.5} stroke={2.2} className="shrink-0" />
+              <p className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-muted">
+                <IconMapPin size={12.5} stroke={2} className="shrink-0" />
                 <span className="truncate">{complaint.location.label}</span>
               </p>
               <StatusBadge status={complaint.status} />
@@ -102,12 +102,12 @@ export function ComplaintDetailScreen() {
               </div>
             )}
 
-            <div className="mt-4 rounded-2xl bg-[#FFF6EE] px-3.5 py-2.5">
+            <div className="mt-4 rounded-btn bg-surface-sunk px-3.5 py-3">
               <p className="flex items-start gap-2 text-[0.75rem] font-medium leading-snug text-ink/75">
                 {live ? (
-                  <IconShieldCheck size={15} stroke={2.3} className="mt-[1px] shrink-0 text-success" />
+                  <IconShieldCheck size={15} stroke={2} className="mt-[1px] shrink-0 text-success" />
                 ) : (
-                  <IconShieldQuestion size={15} stroke={2.3} className="mt-[1px] shrink-0 text-[#C08A45]" />
+                  <IconShieldQuestion size={15} stroke={2} className="mt-[1px] shrink-0 text-warn" />
                 )}
                 <span className="min-w-0">
                   {complaint.verification.mode === 'none'
@@ -138,7 +138,7 @@ export function ComplaintDetailScreen() {
                   <button
                     type="button"
                     onClick={() => void copyReference()}
-                    className="flex shrink-0 items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-[0.6875rem] font-semibold text-[#A85822]"
+                    className="flex h-11 shrink-0 items-center gap-1.5 rounded-chip bg-surface px-3.5 text-[0.6875rem] font-semibold text-orange-deep"
                   >
                     {copied ? <IconCheck size={11} stroke={3} /> : <IconCopy size={11} stroke={2.4} />}
                     {copied ? d.detail.copied : d.detail.copyRef}
@@ -148,28 +148,26 @@ export function ComplaintDetailScreen() {
             </div>
 
             {complaint.department.helpline && complaint.status === 'assisted_filing' && (
-              <p className="mt-2.5 rounded-xl bg-[#FFF8E9] px-3 py-2 text-[0.71875rem] leading-relaxed text-[#7A5A22]">
+              <p className="mt-2.5 rounded-btn bg-warn-wash px-3 py-2.5 text-[0.75rem] leading-relaxed text-warn">
                 {d.complaints.assistedBody(complaint.department.jurisdiction, complaint.department.helpline)}
               </p>
             )}
 
-            <p className="mt-3 text-[0.71875rem] text-muted">
+            <p className="mt-3 text-[0.75rem] text-muted">
               {d.verification.updated(relativeTime(complaint.updatedAt, d))}
             </p>
           </div>
 
-          <h2 className="mt-5 px-1 text-[0.71875rem] font-bold uppercase tracking-[0.14em] text-muted">
-            {d.detail.timeline}
-          </h2>
-          <ul className="mt-2 overflow-hidden rounded-card bg-white shadow-card">
+          <h2 className="eyebrow mt-6 px-1">{d.detail.timeline}</h2>
+          <ul className="mt-2.5 overflow-hidden rounded-card bg-surface shadow-card">
             {complaint.timeline.map((event) => (
               <li
                 key={`${event.step}-${event.at}`}
-                className="flex items-start gap-3 border-b border-line/70 px-4 py-2.5 last:border-b-0"
+                className="flex items-start gap-3 border-b border-line px-4 py-3 last:border-b-0"
               >
-                <span className="mt-[6px] size-1.5 shrink-0 rounded-full bg-orange" aria-hidden />
+                <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-orange" aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block text-[0.84375rem] font-medium text-ink/85', lang === 'hi' && 'deva')}>
+                  <span className={cn('block text-[0.875rem] font-medium text-ink-soft', lang === 'hi' && 'deva')}>
                     {d.replay.steps[event.step]}
                   </span>
                   {event.note && (
@@ -183,13 +181,11 @@ export function ComplaintDetailScreen() {
             ))}
           </ul>
 
-          <h2 className="mt-5 px-1 text-[0.71875rem] font-bold uppercase tracking-[0.14em] text-muted">
-            {d.preview.complaintText}
-          </h2>
-          <div className="mt-2 rounded-card bg-white p-4 shadow-card">
+          <h2 className="eyebrow mt-6 px-1">{d.preview.complaintText}</h2>
+          <div className="mt-2.5 rounded-card bg-surface p-4 shadow-card">
             <p
               className={cn(
-                'whitespace-pre-wrap text-[0.78125rem] leading-relaxed text-ink/75',
+                'whitespace-pre-wrap text-[0.8125rem] leading-relaxed text-ink-soft',
                 lang === 'hi' && 'deva',
               )}
             >
@@ -197,11 +193,11 @@ export function ComplaintDetailScreen() {
             </p>
           </div>
 
-          <div className="mt-4 grid gap-2.5 pb-2">
+          <div className="mt-5 grid gap-2.5 pb-2">
             <Button
               full
               size="lg"
-              icon={<IconHistory size={17} stroke={2.2} />}
+              icon={<IconHistory size={17} stroke={2} />}
               onClick={() => navigate(`/replay/${complaint.id}`)}
             >
               {d.actions.actionReplay}
@@ -215,7 +211,7 @@ export function ComplaintDetailScreen() {
               icon={
                 <IconVolume
                   size={17}
-                  stroke={2.2}
+                  stroke={2}
                   className={cn('text-orange', checking && 'animate-pulse')}
                 />
               }
@@ -224,7 +220,7 @@ export function ComplaintDetailScreen() {
             </Button>
             <Link
               to="/complaints"
-              className="mt-1 text-center text-[0.78125rem] font-semibold text-indigo"
+              className="mt-1 flex min-h-[44px] w-full items-center justify-center text-[0.8125rem] font-semibold text-indigo"
             >
               {d.complaints.title}
             </Link>
@@ -244,9 +240,9 @@ function BackRow({ onBack, label }: { onBack: () => void; label?: string }) {
       type="button"
       onClick={onBack}
       aria-label={label ?? 'Back'}
-      className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-black/[0.05]"
+      className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-ink/[0.05]"
     >
-      <IconChevronLeft size={21} stroke={2.2} />
+      <IconChevronLeft size={21} stroke={2} />
     </button>
   )
 }

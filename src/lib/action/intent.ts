@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { ActionGoal, ActionIntent, GoalKind, SpeechLang, UiLang } from './types'
 import { analyze, normalize } from '@/lib/ai/engine'
 import { matchSkills } from './skills'
+import { useConversation } from '@/state/conversation'
 
 /**
  * Converts what the citizen said into structured objectives.
@@ -153,6 +154,24 @@ export async function understand(
       problem: known ? clauseCategory.problemEn : undefined,
     }
   })
+
+  // The routing decider already chose a channel for this turn; honour it when
+  // the keyword pass could not commit to one, so "send it to the department"
+  // does not fall back to registering a complaint.
+  const route = useConversation.getState().route
+  if (route?.mode === 'action' && route.channel !== 'none') {
+    const wanted: GoalKind = route.channel === 'email' ? 'email_send' : 'application_submit'
+    if (!goals.some((goal) => goal.kind === wanted)) {
+      const undecided = goals.findIndex((goal) => goal.kind === 'information_request')
+      const goal: ActionGoal = {
+        id: `goal-${undecided >= 0 ? undecided + 1 : goals.length + 1}`,
+        kind: wanted,
+        description: request,
+      }
+      if (undecided >= 0) goals[undecided] = goal
+      else goals.push(goal)
+    }
+  }
 
   let confidence =
     goals.filter((goal) => goal.kind !== 'information_request').length / Math.max(1, goals.length)

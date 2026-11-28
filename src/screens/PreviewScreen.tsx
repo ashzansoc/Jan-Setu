@@ -96,30 +96,30 @@ export function PreviewScreen() {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-card bg-white p-5 text-center shadow-card"
+            className="rounded-panel bg-surface p-5 text-center shadow-card"
           >
-            <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#E4F7EE]">
+            <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-success-wash">
               <IconCheck size={30} stroke={3} className="text-success" />
             </div>
-            <h2 className="mt-4 text-[1.1875rem] font-bold text-ink">{d.preview.submittedTitle}</h2>
-            <p className="mt-1.5 text-[0.84375rem] leading-relaxed text-muted">{d.preview.submittedBody}</p>
+            <h2 className="mt-4.5 text-[1.25rem] font-bold leading-snug text-ink">{d.preview.submittedTitle}</h2>
+            <p className="mt-2 text-[0.875rem] leading-relaxed text-muted">{d.preview.submittedBody}</p>
 
-            <div className="mt-4 rounded-2xl bg-[#FFF6EE] px-4 py-3">
-              <p className="text-[0.65625rem] font-bold uppercase tracking-[0.15em] text-muted">
+            <div className="mt-5 rounded-btn bg-surface-sunk px-4 py-3.5">
+              <p className="eyebrow">
                 {d.preview.reference}
               </p>
               <p className="mt-1 text-[1.125rem] font-bold tabular text-ink">{complaint.reference}</p>
             </div>
 
             {stage && (
-              <div className="mt-4">
+              <div className="mt-5">
                 <ProgressTracker stage={stage} />
               </div>
             )}
 
-            <VerificationBanner complaint={complaint} className="mt-4 text-left" />
+            <VerificationBanner complaint={complaint} className="mt-5 text-left" />
 
-            <div className="mt-4 grid gap-2.5">
+            <div className="mt-5 grid gap-2.5">
               <Button
                 full
                 size="lg"
@@ -134,7 +134,7 @@ export function PreviewScreen() {
             </div>
           </motion.div>
 
-          <p className="mt-4 px-2 text-center text-[0.71875rem] leading-relaxed text-muted">
+          <p className="mt-4.5 px-2 text-center text-[0.75rem] leading-relaxed text-muted">
             {d.verification.sandboxNote}
           </p>
         </div>
@@ -147,14 +147,14 @@ export function PreviewScreen() {
     return (
       <ScreenShell title={d.complaints.assisted} backTo="/">
         <div className="safe-x">
-          <div className="rounded-card bg-white p-5 shadow-card">
+          <div className="rounded-card bg-surface p-5 shadow-card">
             <p className="text-[0.9375rem] font-bold text-ink">
               {d.complaints.call(helpline)}
             </p>
-            <p className="mt-2 rounded-2xl border border-[#F3DFB6] bg-[#FFF8E9] px-3.5 py-3 text-[0.78125rem] leading-relaxed text-[#7A5A22]">
+            <p className="mt-2.5 rounded-btn border border-warn/25 bg-warn-wash px-3.5 py-3 text-[0.8125rem] leading-relaxed text-warn">
               {d.complaints.assistedBody(draft.department.jurisdiction, helpline)}
             </p>
-            <div className="mt-4 grid gap-2.5">
+            <div className="mt-4.5 grid gap-2.5">
               <a
                 href={`tel:${helpline}`}
                 className="flex h-[52px] items-center justify-center gap-2 rounded-btn bg-ink text-[0.9375rem] font-semibold text-white"
@@ -181,38 +181,38 @@ export function PreviewScreen() {
   return (
     <ScreenShell title={d.preview.title} subtitle={d.preview.subtitle} backTo="/understand">
       <div className="safe-x">
-        <div className="rounded-card bg-white p-4 shadow-card">
-          <div className="flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-muted">
-            <IconClock size={12.5} stroke={2.4} />
+        <div className="rounded-card bg-surface p-4 shadow-card">
+          <div className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-muted">
+            <IconClock size={12.5} stroke={2.4} aria-hidden />
             {d.preview.toDepartment}
           </div>
-          <p className="mt-1.5 text-[0.90625rem] font-semibold leading-snug text-ink">
+          <p className="mt-2 text-[1rem] font-semibold leading-snug text-ink">
             {draft.department.name}
           </p>
-          <p className="text-[0.78125rem] text-muted">{draft.department.jurisdiction}</p>
+          <p className="text-[0.8125rem] leading-snug text-muted">{draft.department.jurisdiction}</p>
 
-          <div className="my-3.5 h-px bg-line" />
+          <div className="my-4 h-px bg-line" />
 
-          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-muted">
+          <p className="eyebrow">
             {d.understand.fields.problem}
           </p>
           <p
             className={cn(
-              'mt-1.5 w-full rounded-xl bg-[#FFFBF7] px-3 py-2.5 text-[0.875rem] font-semibold leading-snug text-ink',
+              'mt-2 w-full rounded-btn bg-surface-sunk px-3.5 py-3 text-[0.875rem] font-semibold leading-snug text-ink',
               lang === 'hi' && 'deva',
             )}
           >
             {composed.subject}
           </p>
 
-          <div className="mt-3">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-muted">
+          <div className="mt-4">
+            <p className="eyebrow">
               {d.preview.complaintText}
             </p>
             <div
               aria-label={d.preview.complaintText}
               className={cn(
-                'mt-1.5 w-full whitespace-pre-wrap rounded-xl border border-line bg-[#FFFDFB] px-3.5 py-3 text-[0.78125rem] leading-relaxed text-ink/80',
+                'mt-2 w-full whitespace-pre-wrap rounded-btn border border-line bg-surface-raised px-3.5 py-3.5 text-[0.8125rem] leading-relaxed text-ink-soft',
                 lang === 'hi' && 'deva',
               )}
             >
@@ -224,30 +224,30 @@ export function PreviewScreen() {
             type="button"
             onClick={() => void readAloud()}
             aria-pressed={reading}
-            className="mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[0.8125rem] font-semibold text-indigo transition-colors hover:bg-indigo/[0.06]"
+            className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-chip px-3.5 text-[0.8125rem] font-semibold text-indigo transition-colors duration-150 hover:bg-indigo/[0.06]"
           >
-            <IconVolume size={16} stroke={2.2} className={cn(reading && 'animate-pulse text-orange')} />
+            <IconVolume size={16} stroke={2} className={cn(reading && 'animate-pulse text-orange')} />
             {d.actions.readAloud}
           </button>
         </div>
 
         {error && (
-          <p className="mt-3 rounded-xl bg-[#FDECEA] px-3.5 py-2.5 text-[0.8125rem] leading-relaxed text-[#8A3A2E]">
+          <p className="mt-3.5 rounded-btn bg-danger-wash px-3.5 py-3 text-[0.8125rem] leading-relaxed text-danger">
             {error}
           </p>
         )}
 
-        <div className="mt-4 rounded-2xl border border-dashed border-line-strong px-3.5 py-3">
-          <p className="text-[0.71875rem] leading-relaxed text-muted">{d.verification.sandboxNote}</p>
+        <div className="mt-4.5 rounded-btn border border-dashed border-line-strong px-3.5 py-3.5">
+          <p className="text-[0.75rem] leading-relaxed text-muted">{d.verification.sandboxNote}</p>
         </div>
       </div>
 
-      <div className="safe-x mt-4 space-y-2.5" style={{ paddingBottom: 'calc(8px + env(safe-area-inset-bottom))' }}>
+      <div className="safe-x mt-5 space-y-2.5" style={{ paddingBottom: 'calc(8px + env(safe-area-inset-bottom))' }}>
         <Button
           full
           variant="secondary"
           size="md"
-          icon={<IconExternalLink size={16} stroke={2.2} />}
+          icon={<IconExternalLink size={16} stroke={2} />}
           onClick={() => navigate('/portal-login')}
         >
           Open govt portal (AI-assisted)
@@ -279,8 +279,8 @@ export function PreviewScreen() {
           </div>
         }
       >
-        <div className="rounded-2xl bg-white px-4 py-3">
-          <p className="text-[0.78125rem] font-semibold text-ink/80">{draft.department.name}</p>
+        <div className="rounded-btn bg-surface px-4 py-3.5">
+          <p className="text-[0.8125rem] font-semibold text-ink-soft">{draft.department.name}</p>
           <p className="mt-0.5 text-[0.75rem] text-muted">{draft.location.label}</p>
           <p className="mt-2 text-[0.75rem] text-muted">{d.verification.sandboxNote}</p>
         </div>

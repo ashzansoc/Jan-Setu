@@ -110,20 +110,20 @@ export function VoiceSearchBar({
     <div className="safe-x">
       <div
         className={cn(
-          'flex h-[54px] items-center gap-2.5 rounded-[18px] border bg-white pl-4 pr-1.5 transition-shadow',
+          'flex h-[56px] items-center gap-2.5 rounded-card border bg-surface pl-4 pr-1.5 transition-shadow duration-200',
           listening
-            ? 'border-orange/40 shadow-[0_0_0_4px_rgba(255,118,47,0.10)]'
+            ? 'border-orange/45 shadow-[0_0_0_4px_rgba(232,98,31,0.12)]'
             : 'border-transparent shadow-chip',
         )}
       >
-        <IconSearch size={18} stroke={2.3} className="shrink-0 text-muted/80" aria-hidden />
+        <IconSearch size={18} stroke={2} className="shrink-0 text-faint" aria-hidden />
 
         {listening ? (
-          <span className="min-w-0 flex-1 truncate text-[0.875rem] text-ink/80" aria-live="polite">
+          <span className="min-w-0 flex-1 truncate text-[0.875rem] text-ink-soft" aria-live="polite">
             {display}
           </span>
         ) : (
-          <label htmlFor="complaint-search" className="min-w-0 flex-1">
+          <label htmlFor="complaint-search" className="flex h-full min-w-0 flex-1 items-center">
             <span className="sr-only">{d.complaints.searchLabel}</span>
             <input
               id="complaint-search"
@@ -137,7 +137,7 @@ export function VoiceSearchBar({
                 if (event.key === 'Enter') onSubmit(value)
               }}
               placeholder={d.complaints.searchPlaceholder}
-              className="w-full bg-transparent text-[0.875rem] text-ink placeholder:text-muted/75 focus:outline-none"
+              className="h-full w-full bg-transparent text-[0.875rem] text-ink placeholder:text-muted focus:outline-none"
               autoComplete="off"
               spellCheck={false}
             />
@@ -153,7 +153,7 @@ export function VoiceSearchBar({
               inputRef.current?.focus()
             }}
             aria-label={d.complaints.clearSearch}
-            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-black/[0.05]"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-ink/[0.05]"
           >
             <IconX size={15} stroke={2.4} />
           </button>
@@ -164,18 +164,15 @@ export function VoiceSearchBar({
           onClick={() => (listening ? stop() : void begin())}
           aria-label={listening ? d.actions.cancel : d.complaints.searchLabel}
           aria-pressed={listening}
-          className="relative flex size-[42px] shrink-0 items-center justify-center rounded-[14px] text-white transition-transform active:scale-[0.94]"
+          className="relative flex size-[44px] shrink-0 items-center justify-center rounded-btn bg-orange text-white transition-transform duration-150 active:scale-[0.94]"
           style={{
-            background: 'linear-gradient(140deg, #FF9A4D 0%, #FF762F 42%, #F45152 100%)',
-            boxShadow: listening
-              ? '0 0 0 5px rgba(255,118,47,0.16), 0 8px 18px -8px rgba(244,81,98,0.75)'
-              : '0 8px 18px -10px rgba(244,81,98,0.8)',
+            boxShadow: listening ? '0 0 0 4px rgba(232,98,31,0.18)' : undefined,
             transform: listening ? `scale(${1 + level * 0.06})` : undefined,
           }}
         >
           {listening && (
             <span
-              className="pointer-events-none absolute inset-0 rounded-[14px] border-2 border-white/40"
+              className="pointer-events-none absolute inset-0 rounded-btn border-2 border-white/45"
               style={{ animation: 'ripple-out 1.9s ease-out infinite' }}
               aria-hidden
             />

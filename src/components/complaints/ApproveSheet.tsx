@@ -126,7 +126,7 @@ export function ApproveSheet({
               size="lg"
               data-testid="approve-submit"
               onClick={() => void approve()}
-              icon={<IconCheck size={17} stroke={2.8} />}
+              icon={<IconCheck size={17} stroke={2} />}
             >
               {d.sheets.submit}
             </Button>
@@ -196,7 +196,7 @@ export function ApproveSheet({
           <p className="text-[0.9375rem] font-bold leading-snug text-ink">
             {displayTitle(complaint, lang)}
           </p>
-          <p className="mt-0.5 text-[0.78125rem] text-muted">{complaint.location.label}</p>
+          <p className="mt-0.5 text-[0.8125rem] text-muted">{complaint.location.label}</p>
           <p className="mt-1.5 text-[0.75rem] text-muted">
             {complaint.department.name} · {complaint.department.jurisdiction}
           </p>
@@ -209,14 +209,14 @@ export function ApproveSheet({
               onClick={() => (reading ? stopPlayback() : void listen())}
               aria-pressed={reading}
               className={cn(
-                'mt-2.5 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-white text-[0.84375rem] font-semibold transition-colors',
+                'mt-2.5 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-white text-[0.875rem] font-semibold transition-colors',
                 reading ? 'text-orange' : 'text-indigo',
               )}
             >
               {reading ? (
                 <IconSquare size={12} stroke={0} fill="currentColor" />
               ) : (
-                <IconVolume size={16} stroke={2.3} />
+                <IconVolume size={16} stroke={2} />
               )}
               {reading
                 ? d.sheets.stopListening
@@ -228,7 +228,7 @@ export function ApproveSheet({
             <div className="mt-2.5 max-h-[22svh] overflow-y-auto rounded-2xl border border-line bg-[#FFFDFB] px-3.5 py-3">
               <p
                 className={cn(
-                  'whitespace-pre-wrap text-[0.78125rem] leading-relaxed text-ink/75',
+                  'whitespace-pre-wrap text-[0.8125rem] leading-relaxed text-ink/75',
                   lang === 'hi' && 'deva',
                 )}
               >
@@ -236,7 +236,7 @@ export function ApproveSheet({
               </p>
             </div>
 
-            <p className="mt-2.5 px-1 text-[0.71875rem] leading-relaxed text-muted">
+            <p className="mt-2.5 px-1 text-[0.75rem] leading-relaxed text-muted">
               {d.verification.sandboxNote}
             </p>
 
@@ -266,7 +266,7 @@ export function ApproveSheet({
             </div>
             <p className="mt-3 text-[0.8125rem] text-muted">{d.sheets.submittedBody}</p>
             <div className="mt-3 rounded-2xl bg-[#FFF6EE] px-4 py-3">
-              <p className="text-[0.65625rem] font-bold uppercase tracking-[0.14em] text-muted">
+              <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-muted">
                 {d.preview.reference}
               </p>
               <p className="mt-0.5 text-[1.0625rem] font-bold tabular text-ink">{reference}</p>
@@ -277,14 +277,14 @@ export function ApproveSheet({
 
         {step === 'assisted' && (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4">
-            <p className="rounded-2xl border border-[#F3DFB6] bg-[#FFF8E9] px-3.5 py-3 text-[0.78125rem] leading-relaxed text-[#7A5A22]">
+            <p className="rounded-2xl border border-[#F3DFB6] bg-[#FFF8E9] px-3.5 py-3 text-[0.8125rem] leading-relaxed text-[#7A5A22]">
               {d.sheets.assistedReady}
             </p>
           </motion.div>
         )}
 
         {step === 'failed' && (
-          <p className="mt-4 rounded-2xl bg-[#FDECEA] px-3.5 py-3 text-[0.78125rem] leading-relaxed text-[#8A3A2E]">
+          <p className="mt-4 rounded-2xl bg-[#FDECEA] px-3.5 py-3 text-[0.8125rem] leading-relaxed text-[#8A3A2E]">
             {d.errors.generic}
           </p>
         )}

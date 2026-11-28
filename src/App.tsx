@@ -51,6 +51,7 @@ function Shell() {
   const textScale = useSettings((s) => s.textScale)
   const languageEpoch = useSettings((s) => s.languageEpoch)
   const reduceMotion = useSettings((s) => s.reduceMotion)
+  const highContrast = useSettings((s) => s.highContrast)
   const onboarded = useSettings((s) => s.onboarded)
   const hydrateComplaints = useComplaints((s) => s.hydrate)
 
@@ -91,6 +92,11 @@ function Shell() {
     document.documentElement.dataset.reduceMotion = reduceMotion ? 'true' : 'false'
   }, [reduceMotion])
 
+  // The Profile "high contrast" switch maps onto the token overrides in index.css.
+  useEffect(() => {
+    document.documentElement.dataset.contrast = highContrast ? 'high' : 'normal'
+  }, [highContrast])
+
   // A language switch must land mid-flow: cut queued speech and re-ask the
   // pending clarification in the new language. Skip the initial mount.
   const lastEpoch = useRef(languageEpoch)
@@ -103,7 +109,12 @@ function Shell() {
   // Google sign-in returns to the app ROOT, but the auth hook only mounts on
   // /profile — so without this the redirect result is dropped and the user
   // lands back signed out. Consume it once here, whatever route we land on.
+  //
+  // Web only: on iOS the redirect flow never completes, and this call hangs
+  // while holding Firebase's auth queue, which stops the native sign-in's
+  // `signInWithCredential` from ever running (the sheet closes, nothing else).
   useEffect(() => {
+    if (Capacitor.isNativePlatform()) return
     void getRedirectResult(getFirebaseAuth()).catch((cause) => {
       const code = (cause as { code?: string } | null)?.code ?? ''
       if (code) console.warn('[jansetu auth] sign-in did not complete:', code)

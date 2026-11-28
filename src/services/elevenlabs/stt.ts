@@ -55,3 +55,37 @@ export async function transcribeWithElevenLabs(
     return null
   }
 }
+
+/**
+ * Direct transcription: no server, the build-time key is used from the device.
+ * Returns null on any failure so the caller can fall back.
+ */
+export async function transcribeBlobDirect(blob: Blob, lang?: string): Promise<string | null> {
+  const key = import.meta.env.VITE_ELEVENLABS_API_KEY?.trim() ?? ''
+  if (!key || blob.size === 0) return null
+
+  const form = new FormData()
+  form.append('file', blob, blob.type.includes('mp4') ? 'clip.m4a' : 'clip.webm')
+  form.append('model_id', import.meta.env.VITE_ELEVENLABS_STT_MODEL_ID?.trim() || 'scribe_v1')
+  // ElevenLabs wants an ISO 639-1 code ("hi"), not the app's BCP-47 locale
+  // ("hi-IN"). Sending the locale is rejected with a 400, which surfaced as a
+  // missing microphone.
+  const code = lang?.slice(0, 2).toLowerCase()
+  if (code) form.append('language_code', code)
+
+  try {
+    const response = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
+      method: 'POST',
+      headers: { 'xi-api-key': key },
+      body: form,
+    })
+    if (!response.ok) {
+      console.warn('[jansetu voice] ElevenLabs STT failed', response.status)
+      return null
+    }
+    const data = (await response.json()) as { text?: string }
+    return typeof data.text === 'string' && data.text.trim() ? data.text.trim() : null
+  } catch {
+    return null
+  }
+}

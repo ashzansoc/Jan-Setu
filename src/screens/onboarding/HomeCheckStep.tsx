@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { IconCheck, IconMapPin, IconRefresh } from '@tabler/icons-react'
+import { IconCheck, IconHome, IconMapPin, IconMicrophone, IconRefresh, IconWorld } from '@tabler/icons-react'
 import { usePlaces, type Place } from '@/state/places'
 import { primary } from '@/lib/onboarding/copy'
 import { ListeningChip } from './OnboardingChrome'
@@ -105,23 +105,21 @@ export function HomeCheckStep({
   return (
     <div className="px-4 pb-10">
       <div className="mb-6 mt-4 flex flex-col items-center text-center">
-        <h1 className={cn('text-[22px] font-bold leading-tight text-on-surface', lang === 'hi' && 'deva')}>
+        <h1 className={cn('text-[1.375rem] font-bold leading-tight text-on-surface', lang === 'hi' && 'deva')}>
           {t('atHome')}
         </h1>
       </div>
 
       <div className="flex flex-col items-center justify-center py-4">
         <div className="relative flex size-28 items-center justify-center">
-          <span className="absolute inset-0 animate-ping rounded-full bg-primary/10 opacity-75" />
-          <span className="absolute inset-2 animate-pulse rounded-full bg-primary-fixed-dim/30" />
+          <span className="absolute inset-0 rounded-full bg-primary/10" aria-hidden />
+          <span className="absolute inset-2 rounded-full bg-primary-fixed-dim/30" aria-hidden />
           <button
             type="button"
             aria-label="Toggle voice listening"
-            className="relative z-10 flex size-16 items-center justify-center rounded-full bg-primary text-on-primary shadow-lg transition-transform active:scale-95"
+            className="relative z-10 flex size-16 items-center justify-center rounded-full bg-primary text-on-primary shadow-[0_14px_30px_-12px_rgba(170,48,0,0.6)] transition-transform duration-150 active:scale-95"
           >
-            <svg viewBox="0 0 24 24" className="size-7 fill-current" aria-hidden>
-              <path d="M12 14c1.66 0 3-1.34 3-3V5a3 3 0 1 0-6 0v6c0 1.66 1.34 3 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" />
-            </svg>
+            <IconMicrophone size={28} stroke={2} aria-hidden />
           </button>
         </div>
         <div className="mt-3">
@@ -136,26 +134,24 @@ export function HomeCheckStep({
           aria-checked={choice === 'home'}
           onClick={() => setChoice('home')}
           className={cn(
-            'flex w-full items-center justify-between gap-3 rounded-xl bg-surface-lowest p-4 text-left shadow-sm transition-all',
-            choice === 'home' ? 'ring-2 ring-primary' : 'border-2 border-transparent hover:bg-surface-low',
+            'flex min-h-[76px] w-full items-center justify-between gap-3 rounded-card bg-surface-lowest p-4 text-left transition-[transform,border-color] duration-150 active:scale-[0.99]',
+            choice === 'home' ? 'border-2 border-primary' : 'border-2 border-line',
           )}
         >
-          <span className="flex min-w-0 items-center gap-4">
+          <span className="flex min-w-0 items-center gap-3.5">
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <svg viewBox="0 0 24 24" className="size-6 fill-current" aria-hidden>
-                <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
-              </svg>
+              <IconHome size={23} stroke={2} aria-hidden />
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className={cn('text-[15px] font-semibold text-on-surface', lang === 'hi' && 'deva')}>
+              <span className={cn('text-[0.9375rem] font-semibold text-on-surface', lang === 'hi' && 'deva')}>
                 {t('yesAtHome')}
               </span>
-              <span className="mt-0.5 flex items-center gap-1 text-[11.5px] font-bold text-primary">
-                <IconMapPin size={13} strokeWidth={2.4} />
+              <span className="mt-1 flex items-center gap-1 text-[0.75rem] font-bold text-primary">
+                <IconMapPin size={13} strokeWidth={2.4} aria-hidden />
                 <span className="truncate">{statusLine}</span>
               </span>
               {saved && !detected && detect !== 'locating' && (
-                <span className="mt-0.5 text-[11px] text-on-surface-variant">
+                <span className="mt-1 text-[0.6875rem] leading-snug text-on-surface-variant">
                   {lang === 'hi' ? 'सहेजा हुआ पता' : 'Saved address'}: {saved.locality}
                 </span>
               )}
@@ -165,8 +161,8 @@ export function HomeCheckStep({
             className={cn(
               'flex size-8 shrink-0 items-center justify-center rounded-full',
               choice === 'home'
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'bg-surface-container-high text-on-surface-variant opacity-40',
+                ? 'bg-primary text-on-primary'
+                : 'border-2 border-line-strong text-transparent',
             )}
           >
             {choice === 'home' ? (
@@ -181,9 +177,9 @@ export function HomeCheckStep({
           <button
             type="button"
             onClick={() => void locate()}
-            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-surface-container text-[13px] font-semibold text-on-surface-variant"
+            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-btn bg-surface-container text-[0.8125rem] font-semibold text-on-surface-variant"
           >
-            <IconRefresh size={15} strokeWidth={2.2} />
+            <IconRefresh size={15} strokeWidth={2} aria-hidden />
             {lang === 'hi' ? 'फिर पता लगाएँ' : 'Try detecting again'}
           </button>
         )}
@@ -197,18 +193,16 @@ export function HomeCheckStep({
             onElsewhere()
           }}
           className={cn(
-            'flex w-full items-center justify-between gap-3 rounded-xl bg-surface-lowest p-4 text-left shadow-sm transition-all',
-            choice === 'elsewhere' ? 'ring-2 ring-primary' : 'border-2 border-transparent hover:bg-surface-low',
+            'flex min-h-[68px] w-full items-center justify-between gap-3 rounded-card bg-surface-lowest p-4 text-left transition-[transform,border-color] duration-150 active:scale-[0.99]',
+            choice === 'elsewhere' ? 'border-2 border-primary' : 'border-2 border-line',
           )}
         >
-          <span className="flex min-w-0 items-center gap-4">
+          <span className="flex min-w-0 items-center gap-3.5">
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-container-highest text-on-surface-variant">
-              <svg viewBox="0 0 24 24" className="size-6 fill-current" aria-hidden>
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z" />
-              </svg>
+              <IconWorld size={23} stroke={2} aria-hidden />
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className={cn('text-[15px] font-semibold text-on-surface', lang === 'hi' && 'deva')}>
+              <span className={cn('text-[0.9375rem] font-semibold text-on-surface', lang === 'hi' && 'deva')}>
                 {t('elsewhere')}
               </span>
             </span>
@@ -217,8 +211,8 @@ export function HomeCheckStep({
             className={cn(
               'flex size-8 shrink-0 items-center justify-center rounded-full',
               choice === 'elsewhere'
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'bg-surface-container-high text-on-surface-variant opacity-40',
+                ? 'bg-primary text-on-primary'
+                : 'border-2 border-line-strong text-transparent',
             )}
           >
             {choice === 'elsewhere' ? (
@@ -236,9 +230,9 @@ export function HomeCheckStep({
           data-testid="home-check-next"
           onClick={confirm}
           disabled={!wardLabel || detect === 'locating'}
-          className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-primary text-on-primary shadow-lg shadow-primary/25 transition-transform active:scale-[0.98] disabled:opacity-50"
+          className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-btn bg-primary text-on-primary shadow-[0_14px_30px_-14px_rgba(170,48,0,0.65)] transition-transform duration-150 active:scale-[0.98] disabled:opacity-50"
         >
-          <span className="text-[15px] font-bold">{t('next')}</span>
+          <span className="text-[0.9375rem] font-bold">{t('next')}</span>
         </button>
       </div>
     </div>

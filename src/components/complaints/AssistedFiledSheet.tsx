@@ -82,7 +82,7 @@ export function AssistedFiledSheet({
     >
       <div className="pb-1">
         <div className="rounded-2xl border border-line bg-white px-4 py-3">
-          <p className="text-[0.90625rem] font-bold leading-snug text-ink">
+          <p className="text-[0.9375rem] font-bold leading-snug text-ink">
             {displayTitle(complaint, lang)}
           </p>
           <p className="mt-0.5 text-[0.75rem] text-muted">{complaint.location.label}</p>
@@ -112,15 +112,15 @@ export function AssistedFiledSheet({
             <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#E4F7EE]">
               <IconCheck size={26} stroke={3} className="text-success" />
             </div>
-            <p className="mt-3 text-[0.84375rem] font-semibold text-ink">{d.sheets.filedSaved}</p>
+            <p className="mt-3 text-[0.875rem] font-semibold text-ink">{d.sheets.filedSaved}</p>
             <p className="mt-1 text-[0.75rem] leading-relaxed text-muted">
               {d.detail.followUpNote}
             </p>
           </div>
         )}
 
-        <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-[#FFF8E9] px-3 py-2 text-[0.71875rem] leading-relaxed text-[#7A5A22]">
-          <IconInfoCircle size={13} stroke={2.3} className="mt-[1px] shrink-0" />
+        <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-[#FFF8E9] px-3 py-2 text-[0.75rem] leading-relaxed text-[#7A5A22]">
+          <IconInfoCircle size={13} stroke={2} className="mt-[1px] shrink-0" />
           {d.profile.simulatedBody}
         </p>
       </div>

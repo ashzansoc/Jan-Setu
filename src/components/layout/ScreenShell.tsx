@@ -37,22 +37,22 @@ export function ScreenShell({
           withNav ? 'pb-[calc(104px+env(safe-area-inset-bottom))]' : 'pb-[calc(28px+env(safe-area-inset-bottom))]',
         )}
       >
-      <div className="safe-x flex items-center gap-2 pb-2 pt-[max(12px,env(safe-area-inset-top))]">
+      <div className="safe-x flex items-center gap-2 pb-2.5 pt-[max(12px,env(safe-area-inset-top))]">
         <button
           type="button"
           onClick={() => (backTo ? navigate(backTo) : navigate(-1))}
           aria-label={d.actions.back}
-          className="-ml-2 flex size-10 items-center justify-center rounded-full text-ink transition-all hover:bg-black/[0.05] active:scale-90"
+          className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-ink/[0.05] active:scale-90"
         >
-          <IconArrowLeft size={21} stroke={2.2} />
+          <IconArrowLeft size={21} stroke={2} />
         </button>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[1.0625rem] font-bold leading-tight text-ink">{title}</h1>
-          {subtitle && <p className="truncate text-[0.78125rem] text-muted">{subtitle}</p>}
+          <h1 className="truncate text-[1.125rem] font-bold leading-tight text-ink">{title}</h1>
+          {subtitle && <p className="truncate text-[0.8125rem] leading-snug text-muted">{subtitle}</p>}
         </div>
         {action}
       </div>
-      <div>{children}</div>
+      <div className="pt-1">{children}</div>
       </div>
     </div>
   )

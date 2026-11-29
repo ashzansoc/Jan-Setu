@@ -5,7 +5,7 @@
  * so text is chunked at sentence boundaries and spoken in sequence.
  */
 
-import { cancelElevenLabsSpeech } from '@/services/elevenlabs'
+import { cancelElevenLabsSpeech, isElevenLabsActive, speakWithElevenLabs } from '@/services/elevenlabs'
 import { cancelSarvamSpeech, isSarvamActive, speakWithSarvam } from '@/services/sarvam/tts'
 
 export function isTtsSupported(): boolean {
@@ -107,9 +107,27 @@ export function cancelSpeech(): void {
 
 /** Resolves when speaking finishes or is cancelled. Never rejects. */
 export async function speak(text: string, options: SpeakOptions): Promise<void> {
-  // Sarvam is the primary voice; ElevenLabs stays as a fallback for builds that
-  // still carry a key. Falling back would switch speakers mid-app, so a failure
-  // ends the turn rather than changing the selected voice.
+  // ElevenLabs is the primary voice; Sarvam covers builds without a key. The
+  // provider is chosen once per turn — switching mid-app is the bug the user
+  // reported — so a failure ends the turn rather than changing voice.
+  if (isElevenLabsActive()) {
+    const handled = await speakWithElevenLabs(text, {
+      lang: options.lang,
+      rate: options.rate,
+      onStart: options.onStart,
+      onEnd: options.onEnd,
+      onLevel: options.onLevel,
+    })
+    if (handled) {
+      console.info('[jansetu voice] spoke via ElevenLabs')
+      return
+    }
+    console.warn('[jansetu voice] ElevenLabs playback failed — no audio played')
+    options.onStart?.()
+    options.onEnd?.()
+    return
+  }
+
   if (isSarvamActive()) {
     const handled = await speakWithSarvam(text, {
       lang: options.lang,

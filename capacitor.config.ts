@@ -13,9 +13,6 @@ const config: CapacitorConfig = {
     allowMixedContent: true
   },
   server: {
-    // `/` is the public portfolio site; the native app is a second entry at
-    // /app.html. Without this the shell opens the website instead of the app.
-    url: 'https://localhost/app.html',
     // Firebase's redirect sign-in navigates the WebView to the auth handler and
     // back. Without this Capacitor would hand the auth page to the system
     // browser, where the result can never return to the app.

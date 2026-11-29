@@ -18,21 +18,6 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <title>Jansetu — Your voice. Your rights. Your actions.</title>
-    <script>
-      // The packaged app must open the app, not this public portfolio page.
-      // Capacitor injects the bridge before page scripts run; the DOMContentLoaded
-      // retry covers the case where it lands a moment later.
-      (function () {
-        var openApp = function () {
-          if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
-            window.location.replace('/app.html');
-            return true;
-          }
-          return false;
-        };
-        if (!openApp()) document.addEventListener('DOMContentLoaded', openApp);
-      })();
-    </script>
   </head>
   <body>
     <div id="root"></div>

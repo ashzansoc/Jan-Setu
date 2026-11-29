@@ -727,4 +727,45 @@ export const hinglish: Dictionary = {
     statusNoRef: (stage: string) =>
       `Aapki complaint ${stage} hai. Abhi koi reference number nahi mila hai.`,
   },
+
+  channel: {
+    title: 'Shikayat ka Madhyam',
+    aiName: 'Jansetu Saathi',
+    listening: 'Sakriya',
+    understood: (name: string | null) =>
+      name ? `${name} ji, aapki samasya samajh li gayi hai.` : 'Aapki samasya samajh li gayi hai.',
+    question: 'Aap ise kaise darj karana chahte hain?',
+    captured: 'Darj Samasya Vivaran',
+    selectTitle: 'Shikayat ka madhyam chunein',
+    required: '1 Chayan Aavashyak',
+    options: {
+      portal: {
+        title: 'Portal par shikayat darj karein',
+        badge: 'Tez Samadhan',
+        body: 'Seedhe MCD 311 / shikayat nivaran portal par darj hogi. SMS tracking ID turant milegi.',
+      },
+      mail: {
+        title: 'Adhikari ko email bhejein',
+        badge: 'Likhit Praman',
+        body: 'Ward paarthiv evam junior engineer ko photo aur sahi pate sahit aupcharik patra bheja jayega.',
+      },
+      both: {
+        title: 'Dono karein (Portal + Email)',
+        badge: 'Sujhaaya Gaya',
+        flag: 'Adhiktam Asar',
+        body: 'Portal par sarkari tracking number + sthanik pratinidhiyon ko email ek saath.',
+      },
+    },
+    speakToSelect: 'Bolkar chunein:',
+    tapToSpeak: 'Bolne ke liye dabayein',
+    slaTitle: 'Nagrik Adhikar Guarantee',
+    slaBody: 'MCD swachhta niyam ke tahat 24-48 ghante mein safai ka uttaradayitva.',
+    confirm: 'Aage Badhein',
+    listenAgain: 'Samasya dobara sunein',
+    editDetails: 'Vivaran badlein',
+    authority: (name: string) => `${name} iska zimmedar hai.`,
+    unknownAuthority: 'Main abhi tak yeh pushti nahi kar saka ki kaun sa vibhag iska zimmedar hai.',
+    noPortal: 'Is samasya ke liye koi aadhikarik portal nahi mila.',
+    noEmail: 'Is samasya ke liye koi aadhikarik email nahi mila.',
+  },
 }

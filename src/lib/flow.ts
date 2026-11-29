@@ -598,6 +598,10 @@ async function researchAndOffer(extraction: Extraction): Promise<void> {
   store.setQuestion(null, store.asked)
   store.setPhase('clarifying')
 
+  // Show the three channels while the question is still being heard, so the
+  // citizen can answer by touch or by voice.
+  navigate?.('/channel')
+
   lastSpoken = { text: spoken, at: Date.now() }
   await speak(spoken, { lang: extraction.speechLang, rate: useSettings.getState().voiceSpeed })
 

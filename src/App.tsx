@@ -13,6 +13,7 @@ import { StatusBar, Style } from '@capacitor/status-bar'
 import { HomeScreen } from '@/screens/HomeScreen'
 import { WelcomeScreen } from '@/screens/WelcomeScreen'
 import { UnderstandScreen } from '@/screens/UnderstandScreen'
+import { ChannelSelectScreen } from '@/screens/ChannelSelectScreen'
 import { PreviewScreen } from '@/screens/PreviewScreen'
 import { ReplayDetailScreen } from '@/screens/ReplayDetailScreen'
 import { ReplayListScreen } from '@/screens/ReplayListScreen'
@@ -166,6 +167,7 @@ function Shell() {
             <Route path="/welcome" element={<WelcomeScreen />} />
             <Route path="/" element={<HomeScreen />} />
             <Route path="/understand" element={<UnderstandScreen />} />
+            <Route path="/channel" element={<ChannelSelectScreen />} />
             <Route path="/preview" element={<PreviewScreen />} />
             <Route path="/complaints" element={<ComplaintsScreen />} />
             <Route path="/complaints/:id" element={<ComplaintDetailScreen />} />

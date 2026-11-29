@@ -726,6 +726,47 @@ export const en = {
     statusNoRef: (stage: string) =>
       `Aapki complaint ${stage} hai. Abhi koi reference number nahi mila hai.`,
   },
+
+  channel: {
+    title: 'Choose Action',
+    aiName: 'Jansetu AI',
+    listening: 'Listening',
+    understood: (name: string | null) =>
+      name ? `${name}, we have understood your issue.` : 'We have understood your issue.',
+    question: 'How would you like to lodge this grievance?',
+    captured: 'Captured Issue',
+    selectTitle: 'Select your submission channel',
+    required: '1 Selection Required',
+    options: {
+      portal: {
+        title: 'Lodge on Official Portal',
+        badge: 'Fastest',
+        body: 'Submits directly to the municipal grievance portal with an instant tracking ID and daily status alerts.',
+      },
+      mail: {
+        title: 'Send Official Email',
+        badge: 'Written Record',
+        body: 'A formal complaint letter with the photo and exact address, addressed to the ward leadership.',
+      },
+      both: {
+        title: 'Do Both (Portal + Email)',
+        badge: 'Recommended',
+        flag: 'Max Impact',
+        body: 'Generates an official grievance ID and at the same time delivers a documented notice to ward leadership.',
+      },
+    },
+    speakToSelect: 'Speak to select:',
+    tapToSpeak: 'Tap to Speak',
+    slaTitle: 'Citizen Charter SLA',
+    slaBody: 'Accountable for cleaning within 24-48 hours under municipal sanitation rules.',
+    confirm: 'Confirm & Proceed',
+    listenAgain: 'Listen Again',
+    editDetails: 'Edit Details',
+    authority: (name: string) => `${name} handles this.`,
+    unknownAuthority: 'I could not confirm which office handles this yet.',
+    noPortal: 'No official portal was found for this issue.',
+    noEmail: 'No official email was found for this issue.',
+  },
 }
 
 export type Dictionary = typeof en

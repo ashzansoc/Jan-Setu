@@ -98,6 +98,12 @@ function speechLang() {
 }
 
 function dict() {
+  // Spoken copy must match the speech language, not the interface language.
+  // A Hinglish or English interface with Hindi speech would otherwise hand the
+  // Hindi voice Roman text, which it reads as English mid-sentence.
+  const speech = speechLang()
+  if (speech.startsWith('hi')) return dictFor('hi')
+  if (speech.startsWith('en')) return dictFor('en')
   return dictFor(uiLang())
 }
 

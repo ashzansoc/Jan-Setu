@@ -30,6 +30,11 @@ public class SpeechRecognition: CAPPlugin, CAPBridgedPlugin {
     private var audioEngine: AVAudioEngine?
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
+    private var lastLevelAt: CFTimeInterval = 0
+    // Bumped on every start and teardown. A recognition result handler that
+    // belongs to an older session must not touch the current engine — doing so
+    // stopped the new engine and left the mic open but deaf.
+    private var sessionGeneration = 0
 
     @objc func available(_ call: CAPPluginCall) {
         guard let recognizer = SFSpeechRecognizer() else {
@@ -44,12 +49,14 @@ public class SpeechRecognition: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func start(_ call: CAPPluginCall) {
-        if self.audioEngine != nil {
-            if self.audioEngine!.isRunning {
-                call.reject(self.messageOngoing)
-                return
-            }
+        // Reject only a genuinely live session. A stopped-but-not-torn-down one
+        // must be cleaned up: leaving its tap installed on a replaced engine
+        // crashes the audio graph on the next attempt.
+        if let engine = self.audioEngine, engine.isRunning {
+            call.reject(self.messageOngoing)
+            return
         }
+        self.teardownSession()
 
         let status: SFSpeechRecognizerAuthorizationStatus = SFSpeechRecognizer.authorizationStatus()
         if status != SFSpeechRecognizerAuthorizationStatus.authorized {
@@ -58,6 +65,10 @@ public class SpeechRecognition: CAPPlugin, CAPBridgedPlugin {
         }
 
         AVAudioSession.sharedInstance().requestRecordPermission { (granted) in
+            // AVAudioEngine and its input tap must be configured on the main
+            // thread. This completion runs on a background queue, and touching
+            // the engine there trips a Swift assertion that terminates the app.
+            DispatchQueue.main.async {
             if !granted {
                 call.reject(self.messageAccessDeniedMicrophone)
                 return
@@ -73,7 +84,16 @@ public class SpeechRecognition: CAPPlugin, CAPBridgedPlugin {
             }
 
             self.audioEngine = AVAudioEngine.init()
+            // A locale with no recogniser on the device (e.g. hi-IN without the
+            // Hindi voice pack) leaves recognitionTask nil, so start() would
+            // never resolve and the turn would hang. Fall back to the device's
+            // default recogniser, and fail loudly if even that is missing.
             self.speechRecognizer = SFSpeechRecognizer.init(locale: Locale(identifier: language))
+                ?? SFSpeechRecognizer.init()
+            if self.speechRecognizer == nil {
+                call.reject("Speech recognition is not available on this device.")
+                return
+            }
 
             let audioSession: AVAudioSession = AVAudioSession.sharedInstance()
             do {
@@ -95,7 +115,11 @@ public class SpeechRecognition: CAPPlugin, CAPBridgedPlugin {
             let inputNode: AVAudioInputNode = self.audioEngine!.inputNode
             let format: AVAudioFormat = inputNode.outputFormat(forBus: 0)
 
+            self.sessionGeneration += 1
+            let generation = self.sessionGeneration
             self.recognitionTask = self.speechRecognizer?.recognitionTask(with: self.recognitionRequest!, resultHandler: { (result, error) in
+                // Stale handler from a previous turn: ignore it entirely.
+                guard generation == self.sessionGeneration else { return }
                 if result != nil {
                     let resultArray: NSMutableArray = NSMutableArray()
                     var counter: Int = 0
@@ -116,26 +140,52 @@ public class SpeechRecognition: CAPPlugin, CAPBridgedPlugin {
                     }
 
                     if result!.isFinal {
-                        self.audioEngine!.stop()
+                        self.audioEngine?.stop()
                         self.audioEngine?.inputNode.removeTap(onBus: 0)
                         self.notifyListeners("listeningState", data: ["status": "stopped"])
                         self.recognitionTask = nil
                         self.recognitionRequest = nil
+                        // Release the session; otherwise the next attempt fails
+                        // with "Microphone is already in use".
+                        try? AVAudioSession.sharedInstance().setActive(false, options: AVAudioSession.SetActiveOptions.notifyOthersOnDeactivation)
                     }
                 }
 
                 if error != nil {
-                    self.audioEngine!.stop()
+                    self.audioEngine?.stop()
                     self.audioEngine?.inputNode.removeTap(onBus: 0)
                     self.recognitionRequest = nil
                     self.recognitionTask = nil
                     self.notifyListeners("listeningState", data: ["status": "stopped"])
+                    try? AVAudioSession.sharedInstance().setActive(false, options: AVAudioSession.SetActiveOptions.notifyOthersOnDeactivation)
                     call.reject(error!.localizedDescription)
                 }
             })
 
             inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { (buffer: AVAudioPCMBuffer, _: AVAudioTime) in
                 self.recognitionRequest?.append(buffer)
+
+                // Drive the orb from the recogniser's own audio, throttled to
+                // about 12 updates a second.
+                let now = CACurrentMediaTime()
+                if now - self.lastLevelAt > 0.08 {
+                    self.lastLevelAt = now
+                    var level: Float = 0
+                    if let channel = buffer.floatChannelData?[0] {
+                        let frames = Int(buffer.frameLength)
+                        if frames > 0 {
+                            var sum: Float = 0
+                            for index in 0..<frames {
+                                let sample = channel[index]
+                                sum += sample * sample
+                            }
+                            level = min(1, max(0, sqrt(sum / Float(frames)) * 12))
+                        }
+                    }
+                    DispatchQueue.main.async {
+                        self.notifyListeners("micLevel", data: ["level": level])
+                    }
+                }
             }
 
             self.audioEngine?.prepare()
@@ -148,7 +198,24 @@ public class SpeechRecognition: CAPPlugin, CAPBridgedPlugin {
             } catch {
                 call.reject(self.messageUnknown)
             }
+            }
         }
+    }
+
+    private func teardownSession() {
+        self.sessionGeneration += 1
+        self.recognitionTask?.cancel()
+        self.recognitionTask = nil
+        self.recognitionRequest?.endAudio()
+        self.recognitionRequest = nil
+        if let engine = self.audioEngine {
+            if engine.isRunning {
+                engine.stop()
+            }
+            engine.inputNode.removeTap(onBus: 0)
+        }
+        self.audioEngine = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: AVAudioSession.SetActiveOptions.notifyOthersOnDeactivation)
     }
 
     @objc func stop(_ call: CAPPluginCall) {
@@ -158,6 +225,7 @@ public class SpeechRecognition: CAPPlugin, CAPBridgedPlugin {
                 self.recognitionRequest?.endAudio()
                 self.notifyListeners("listeningState", data: ["status": "stopped"])
             }
+            try? AVAudioSession.sharedInstance().setActive(false, options: AVAudioSession.SetActiveOptions.notifyOthersOnDeactivation)
             call.resolve()
         }
     }

@@ -1,6 +1,22 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IconArrowLeft, IconCheck, IconChevronRight, IconHeart, IconHome, IconListCheck, IconLanguage, IconLock, IconMicrophone, IconPencil, IconPhoneCall, IconTrash, IconUsers, IconVolume } from '@tabler/icons-react'
+import {
+  IconArrowLeft,
+  IconCheck,
+  IconChevronRight,
+  IconHeart,
+  IconHome,
+  IconListCheck,
+  IconLanguage,
+  IconLock,
+  IconMicrophone,
+  IconPencil,
+  IconPhoneCall,
+  IconTrash,
+  IconUsers,
+  IconVolume,
+  IconContrast,
+} from '@tabler/icons-react'
 import { Avatar } from '@/components/Avatar'
 import { Logo } from '@/components/Logo'
 import { LanguageSheet } from '@/components/Header'
@@ -28,6 +44,7 @@ const I_SPEAK: { key: 'hindi' | 'hinglish' | 'english' | 'bengali' | 'tamil' | '
   { key: 'marathi', value: 'mr' },
 ]
 
+/** 44×44 minimum with the visual pill drawn inside it. */
 function Toggle({
   on,
   onChange,
@@ -44,61 +61,84 @@ function Toggle({
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={cn(
-        'flex h-6 w-12 flex-shrink-0 items-center rounded-full p-0.5 transition-colors',
-        on ? 'bg-orange' : 'bg-[#D1D5DB]',
-      )}
+      className="flex size-11 shrink-0 items-center justify-center rounded-full transition-colors duration-150 active:scale-95"
     >
       <span
         className={cn(
-          'h-5 w-5 rounded-full bg-white shadow-md transition-transform',
-          on && 'translate-x-[18px]',
+          'flex h-[26px] w-[46px] items-center rounded-full p-[3px] transition-colors duration-200',
+          on ? 'bg-orange' : 'bg-line-strong',
         )}
-      />
+      >
+        <span
+          className={cn(
+            'size-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[var(--ease-out-soft)]',
+            on && 'translate-x-5',
+          )}
+        />
+      </span>
     </button>
   )
 }
 
+/** One settings row: square icon tile, label + hint, then the control. */
 function Row({
   icon,
-  iconClass,
+  tone = 'bg-canvas-deep text-ink-mute',
   title,
   sub,
-  href,
   onClick,
+  href,
+  control,
   danger,
 }: {
-  icon: React.ReactNode
-  iconClass: string
+  icon: ReactNode
+  tone?: string
   title: string
-  sub: string
-  href?: string
+  sub?: string
   onClick?: () => void
+  href?: string
+  control?: ReactNode
   danger?: boolean
 }) {
-  const inner = (
+  const body = (
     <>
-      <div className="flex items-center space-x-3.5">
-        <div className={cn('flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl', iconClass)}>
-          {icon}
-        </div>
-        <div>
-          <div className={cn('text-sm font-bold', danger ? 'text-red-500' : 'text-gray-900')}>{title}</div>
-          <div className="text-xs text-gray-400">{sub}</div>
-        </div>
-      </div>
-      <IconChevronRight className="h-4 w-4 text-gray-300" stroke={2.5} />
+      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-[11px]', tone)}>
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={cn('block text-[0.875rem] font-semibold leading-snug', danger ? 'text-danger' : 'text-ink')}>
+          {title}
+        </span>
+        {sub && <span className="mt-0.5 block text-[0.75rem] leading-snug text-muted">{sub}</span>}
+      </span>
+      {control ?? <IconChevronRight size={16} className="shrink-0 text-faint" stroke={2.4} />}
     </>
   )
-  const cls = 'flex items-center justify-between rounded-2xl p-3 transition-colors active:scale-[0.99]'
-  return href ? (
-    <a href={href} className={cn(cls, 'hover:bg-gray-50')}>
-      {inner}
-    </a>
-  ) : (
-    <button type="button" onClick={onClick} className={cn(cls, 'w-full text-left hover:bg-gray-50')}>
-      {inner}
+
+  const cls =
+    'flex min-h-[56px] w-full items-center gap-3 px-1 text-left transition-colors duration-150'
+
+  if (href) {
+    return (
+      <a href={href} className={cn(cls, 'rounded-btn hover:bg-surface-sunk')}>
+        {body}
+      </a>
+    )
+  }
+  return (
+    <button type="button" onClick={onClick} className={cn(cls, 'rounded-btn hover:bg-surface-sunk')}>
+      {body}
     </button>
+  )
+}
+
+/** A titled block of rows on one card. */
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section className="mb-6">
+      <h2 className="eyebrow mb-2.5 px-1">{label}</h2>
+      <div className="divide-y divide-line rounded-card bg-surface p-2 shadow-card">{children}</div>
+    </section>
   )
 }
 
@@ -140,64 +180,70 @@ export function ProfileScreen() {
     URL.revokeObjectURL(url)
   }
 
-  // Stitch's slider runs 1–100; the app stores a 1–1.3 text scale.
+  // The slider runs 1–100; the app stores a 1–1.3 text scale.
   const sliderValue = Math.round(((settings.textScale - 1) / 0.3) * 100)
   const sizeLabel =
     sliderValue > 66 ? d.profile.sizeLarge : sliderValue > 33 ? d.profile.sizeMedium : d.profile.sizeSmall
 
+  const voiceLabel = settings.speechLang.startsWith('hi')
+    ? 'हिंदी'
+    : settings.speechLang.startsWith('bn')
+      ? 'বাংলা'
+      : settings.speechLang.startsWith('ta')
+        ? 'தமிழ்'
+        : 'English'
+
   return (
-      <div className="app-bloom min-h-svh pb-[calc(28px+env(safe-area-inset-bottom))]">
-        <div className="safe-x mx-auto max-w-[560px] pt-[max(32px,env(safe-area-inset-top))]">
+    <div className="app-bloom min-h-svh pb-[calc(112px+env(safe-area-inset-bottom))]">
+      <div className="safe-x mx-auto max-w-[560px] pt-[max(14px,env(safe-area-inset-top))]">
         {/* ---- Header ---- */}
-        <header className="mb-5 flex items-start justify-between">
-          <div>
-            <span className="mb-0.5 block text-sm font-semibold tracking-wide text-orange">
-              प्रोफ़ाइल
-            </span>
-            <h1 className="text-3xl font-extrabold tracking-tight text-gray-900">Profile</h1>
+        <header className="mb-5 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="eyebrow">{d.profile.eyebrow}</p>
+            <h1 className="mt-1 text-[1.75rem] font-extrabold leading-[1.15] text-ink">
+              {d.nav.profile}
+            </h1>
           </div>
           <button
             type="button"
             aria-label={d.profile.voiceSearch}
             onClick={() => navigate('/')}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-100 bg-white shadow-sm transition-all hover:bg-gray-50 active:scale-95"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-orange shadow-chip transition-transform duration-150 active:scale-95"
           >
-            <IconMicrophone className="h-5 w-5 text-orange" stroke={2.2} />
+            <IconMicrophone className="size-5" stroke={2} />
           </button>
         </header>
 
-        {/* ---- IconUser card ---- */}
-        <section className="mb-6 rounded-card border border-line bg-card p-5 shadow-card">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center space-x-3.5">
-              <div className="relative h-16 w-16 flex-shrink-0">
-                <Avatar size={64} ring={false} className="h-16 w-16 rounded-full border-2 border-orange-100" />
-                <span className="absolute bottom-0 right-0 flex h-5 w-5 items-center justify-center rounded-full bg-[#059669] p-0.5 text-white ring-2 ring-white">
-                  <IconCheck className="h-3.5 w-3.5" stroke={3} />
-                </span>
-              </div>
-              <div>
-                <h2 className="text-xl font-bold leading-snug text-gray-900">
-                  {settings.name ?? 'Kamla Devi'}
-                </h2>
-                <div className="mt-0.5 flex items-center space-x-1.5 text-xs font-medium text-gray-500">
-                  <span>+91 98••••421</span>
-                  <span>·</span>
-                  <span className="font-bold text-[#059669]">{d.profile.otpVerified}</span>
-                </div>
-                <div className="mt-1 flex items-center text-xs text-gray-400">
-                  <IconHome className="mr-1 h-3.5 w-3.5 flex-shrink-0" />
-                  <span className="max-w-[155px] truncate">Greater Kailash 2, New D...</span>
-                </div>
-              </div>
+        {/* ---- Identity card ---- */}
+        <section className="mb-6 rounded-panel bg-surface p-5 shadow-card">
+          <div className="flex items-start gap-3.5">
+            <div className="relative shrink-0">
+              <Avatar size={60} ring={false} />
+              <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-success text-white ring-2 ring-surface">
+                <IconCheck className="size-3" stroke={3.4} />
+              </span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-[1.125rem] font-bold leading-snug text-ink">
+                {settings.name ?? 'Kamla Devi'}
+              </h2>
+              <p className="mt-0.5 flex items-center gap-1.5 text-[0.75rem] font-medium text-muted">
+                <span>+91 98••••421</span>
+                <span className="text-muted">·</span>
+                <span className="font-semibold text-success">{d.profile.otpVerified}</span>
+              </p>
+              <p className="mt-1 flex items-center gap-1 text-[0.75rem] text-muted">
+                <IconHome className="size-3.5 shrink-0" />
+                <span className="truncate">Greater Kailash 2, New Delhi</span>
+              </p>
             </div>
             <button
               type="button"
               aria-label={d.profile.editProfile}
               onClick={() => fileRef.current?.click()}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100/80 text-gray-500 hover:text-gray-700"
+              className="-mr-1.5 -mt-1.5 flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-ink/[0.05] hover:text-ink"
             >
-              <IconPencil className="h-3.5 w-3.5" stroke={2.5} />
+              <IconPencil className="size-4" stroke={2.4} />
             </button>
             <input
               ref={fileRef}
@@ -212,94 +258,99 @@ export function ProfileScreen() {
             />
           </div>
 
-          <div className="mt-5 grid grid-cols-3 divide-x divide-gray-200/80 rounded-2xl bg-gray-50/70 px-2 pb-3 pt-3 text-center">
-            <div>
-              <div className="text-xl font-bold leading-none text-gray-900">8</div>
-              <div className="mt-1.5 text-[0.6875rem] font-medium text-gray-400">{d.profile.stats.filed}</div>
-            </div>
-            <div>
-              <div className="text-xl font-bold leading-none text-[#059669]">5</div>
-              <div className="mt-1.5 text-[0.6875rem] font-medium text-gray-400">{d.profile.stats.resolved}</div>
-            </div>
-            <div>
-              <div className="text-xl font-bold leading-none text-[#1E3A8A]">2:40</div>
-              <div className="mt-1.5 text-[0.6875rem] font-medium text-gray-400">{d.profile.stats.avgMin}</div>
-            </div>
-          </div>
+          <dl className="mt-5 grid grid-cols-3 divide-x divide-line rounded-btn bg-surface-sunk py-3.5 text-center">
+            {[
+              { value: '8', label: d.profile.stats.filed, tone: 'text-ink' },
+              { value: '5', label: d.profile.stats.resolved, tone: 'text-success' },
+              { value: '2:40', label: d.profile.stats.avgMin, tone: 'text-indigo' },
+            ].map((stat) => (
+              <div key={stat.label}>
+                <dd className={cn('text-[1.25rem] font-bold leading-none tabular', stat.tone)}>
+                  {stat.value}
+                </dd>
+                <dt className="mt-1.5 text-[0.6875rem] font-medium leading-snug text-muted">
+                  {stat.label}
+                </dt>
+              </div>
+            ))}
+          </dl>
         </section>
 
         {/* ---- Account (Firebase auth) ---- */}
-        <section className="mb-6 rounded-card border border-line bg-card p-4 shadow-card">
+        <section className="mb-6 rounded-card bg-surface p-4 shadow-card">
           {auth.user ? (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[0.6875rem] font-bold uppercase tracking-widest text-muted">Account</div>
-                <div className="truncate text-[0.875rem] font-semibold text-ink">
+                <p className="eyebrow">Account</p>
+                <p className="mt-1 truncate text-[0.875rem] font-semibold text-ink">
                   {auth.user.email ?? (auth.user.isAnonymous ? 'Guest (synced)' : 'Signed in')}
-                </div>
-                <div className="text-[0.75rem] text-muted">Complaints & places synced to the cloud</div>
+                </p>
+                <p className="text-[0.75rem] leading-snug text-muted">
+                  Complaints &amp; places synced to the cloud
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => void auth.signOut()}
-                className="shrink-0 rounded-btn border border-line-strong px-3 py-2 text-[0.8125rem] font-semibold text-ink active:scale-95"
+                className="h-10 shrink-0 rounded-btn border border-line-strong px-3.5 text-[0.8125rem] font-semibold text-ink active:scale-95"
               >
                 Sign out
               </button>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               <div>
-                <div className="text-[0.6875rem] font-bold uppercase tracking-widest text-muted">Account</div>
-                <div className="text-[0.8125rem] text-muted">Sign in to back up your complaints & places.</div>
+                <p className="eyebrow">Account</p>
+                <p className="mt-1 text-[0.8125rem] leading-snug text-muted">
+                  Sign in to back up your complaints &amp; places.
+                </p>
               </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
+              <div className="grid gap-2.5">
+                <Button
+                  variant="ink"
+                  size="md"
+                  full
                   disabled={auth.loading}
                   onClick={() => void auth.signInGoogle()}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-btn bg-ink px-3 py-2.5 text-[0.84375rem] font-semibold text-white active:scale-95 disabled:opacity-60"
                 >
                   Continue with Google
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  full
                   disabled={auth.loading}
                   onClick={() => void auth.signInGuest()}
-                  className="rounded-btn border border-line-strong px-3 py-2.5 text-[0.84375rem] font-semibold text-ink active:scale-95 disabled:opacity-60"
                 >
                   Guest
-                </button>
+                </Button>
               </div>
-              {auth.error && <p className="text-[0.75rem] text-coral">{auth.error}</p>}
+              {auth.error && <p className="text-[0.75rem] text-danger">{auth.error}</p>}
             </div>
           )}
         </section>
 
         {/* ---- Language ---- */}
-        <div className="mb-2.5 px-1 text-[0.6875rem] font-bold uppercase tracking-widest text-gray-400">
-          {d.profile.sectionLanguage}
-        </div>
-        <section className="mb-6 space-y-4 rounded-card border border-line bg-card p-5 shadow-card">
-          <div>
-            <h3 className="mb-2.5 text-sm font-bold text-gray-800">{d.profile.iSpeak}</h3>
-            <div className="flex flex-wrap gap-2 text-xs font-semibold">
+        <Group label={d.profile.sectionLanguage}>
+          <div className="p-1">
+            <h3 className="mb-2.5 text-[0.8125rem] font-bold text-ink">{d.profile.iSpeak}</h3>
+            <div className="flex flex-wrap gap-2">
               {I_SPEAK.map((option) => {
-                const active = settings.languageChoice === option.value
+                const selected = settings.languageChoice === option.value
                 return (
                   <button
                     key={option.value}
                     type="button"
-                    aria-pressed={active}
+                    aria-pressed={selected}
                     onClick={() => settings.setLanguage(option.value)}
                     className={cn(
-                      'flex items-center rounded-full px-3.5 py-1.5 transition-colors',
-                      active
-                        ? 'bg-orange text-white shadow-xs'
-                        : 'border border-gray-200 text-gray-700 hover:border-gray-300',
+                      'inline-flex h-11 items-center gap-1 rounded-chip px-4 text-[0.8125rem] font-semibold transition-colors duration-150',
+                      selected
+                        ? 'bg-orange text-white'
+                        : 'border border-line-strong bg-surface text-ink-mute hover:bg-surface-sunk',
                     )}
                   >
-                    {active && <IconCheck className="mr-1 h-3.5 w-3.5" stroke={3} />}
+                    {selected && <IconCheck className="size-3.5" stroke={3} />}
                     {d.languages[option.key]}
                   </button>
                 )
@@ -307,66 +358,68 @@ export function ProfileScreen() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-gray-100 pt-3.5">
-            <div>
-              <div className="text-sm font-semibold text-gray-900">{d.profile.repliesIn}</div>
-              <div className="text-xs text-gray-400">{d.profile.repliesInSub}</div>
-            </div>
-            <button
-              type="button"
+          <div className="mt-1 border-t border-line pt-1">
+            <Row
+              icon={<IconLanguage className="size-4" stroke={2} />}
+              tone="bg-indigo-wash text-indigo"
+              title={d.profile.repliesIn}
+              sub={d.profile.repliesInSub}
+              control={
+                <span className="flex h-9 shrink-0 items-center gap-1 rounded-chip bg-canvas-deep px-3.5 text-[0.75rem] font-bold text-ink">
+                  {voiceLabel}
+                  <IconChevronRight className="size-3.5 rotate-90 text-muted" stroke={2.5} />
+                </span>
+              }
               onClick={() => setLangOpen(true)}
-              className="flex items-center space-x-1.5 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-1.5 text-xs font-bold text-gray-800"
-            >
-              <span>{settings.speechLang.startsWith('hi') ? 'हिंदी' : settings.speechLang.startsWith('bn') ? 'বাংলা' : settings.speechLang.startsWith('ta') ? 'தமிழ்' : 'English'}</span>
-              <IconChevronRight className="h-3.5 w-3.5 rotate-90 text-gray-500" stroke={2.5} />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between border-t border-gray-100 pt-3.5">
-            <div>
-              <div className="text-sm font-semibold text-gray-900">{d.profile.mixedLanguages}</div>
-              <div className="text-xs text-gray-400">{d.profile.mixedLanguagesSub}</div>
-            </div>
-            <Toggle
-              on={settings.mixedLanguages}
-              onChange={settings.setMixedLanguages}
-              label={d.profile.mixedLanguages}
+            />
+            <Row
+              icon={<IconUsers className="size-4" stroke={2} />}
+              tone="bg-canvas-deep text-ink-mute"
+              title={d.profile.mixedLanguages}
+              sub={d.profile.mixedLanguagesSub}
+              control={
+                <Toggle
+                  on={settings.mixedLanguages}
+                  onChange={settings.setMixedLanguages}
+                  label={d.profile.mixedLanguages}
+                />
+              }
             />
           </div>
-        </section>
+        </Group>
 
         {/* ---- Accessibility ---- */}
-        <div className="mb-2.5 px-1 text-[0.6875rem] font-bold uppercase tracking-widest text-gray-400">
-          {d.profile.sectionAccessibility}
-        </div>
-        <section className="mb-6 space-y-4 rounded-card border border-line bg-card p-5 shadow-card">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange">
-                <IconVolume className="h-5 w-5" stroke={2} />
-              </div>
-              <div>
-                <div className="text-sm font-semibold leading-tight text-gray-900">{d.profile.readAloud}</div>
-                <div className="mt-0.5 text-xs text-gray-400">{d.profile.readAloudSub}</div>
-              </div>
-            </div>
-            <Toggle on={settings.readAloud} onChange={settings.setReadAloud} label={d.profile.readAloud} />
+        <Group label={d.profile.sectionAccessibility}>
+          <div className="p-1">
+            <Row
+              icon={<IconVolume className="size-4" stroke={2} />}
+              tone="bg-peach text-orange-deep"
+              title={d.profile.readAloud}
+              sub={d.profile.readAloudSub}
+              control={<Toggle on={settings.readAloud} onChange={settings.setReadAloud} label={d.profile.readAloud} />}
+            />
           </div>
 
-          <div className="border-t border-gray-100 pt-3">
-            <span className="mb-2 block text-xs font-semibold text-gray-800">{d.profile.speakingSpeed}</span>
-            <div className="flex items-center rounded-2xl bg-gray-100/80 p-1 text-xs font-medium text-gray-600">
+          <div className="border-t border-line px-1 py-3">
+            <p className="mb-2.5 text-[0.8125rem] font-semibold text-ink">{d.profile.speakingSpeed}</p>
+            <div
+              className="flex rounded-btn bg-canvas-deep p-1"
+              role="group"
+              aria-label={d.profile.speakingSpeed}
+            >
               {SPEAKING.map((option) => {
-                const active = Math.abs(settings.voiceSpeed - option.value) < 0.01
+                const selected = Math.abs(settings.voiceSpeed - option.value) < 0.01
                 return (
                   <button
                     key={option.key}
                     type="button"
-                    aria-pressed={active}
+                    aria-pressed={selected}
                     onClick={() => settings.setVoiceSpeed(option.value)}
                     className={cn(
-                      'flex-1 rounded-xl py-2 text-center transition-colors',
-                      active ? 'bg-white font-bold text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-800',
+                      'h-11 flex-1 rounded-[10px] text-[0.75rem] transition-colors duration-150',
+                      selected
+                        ? 'bg-surface font-bold text-ink shadow-chip'
+                        : 'font-medium text-muted hover:text-ink',
                     )}
                   >
                     {d.profile[option.key]}
@@ -376,18 +429,13 @@ export function ProfileScreen() {
             </div>
           </div>
 
-          <div className="border-t border-gray-100 pt-3">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-                  <IconLanguage className="h-4 w-4" stroke={2.5} />
-                </div>
-                <span className="text-sm font-semibold text-gray-900">{d.profile.textSize}</span>
-              </div>
-              <span className="text-xs font-medium text-gray-400">{sizeLabel}</span>
+          <div className="border-t border-line px-1 py-3">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="text-[0.8125rem] font-semibold text-ink">{d.profile.textSize}</p>
+              <span className="text-[0.75rem] font-medium text-muted">{sizeLabel}</span>
             </div>
-            <div className="flex items-center space-x-3 px-1">
-              <span className="text-xs font-semibold text-gray-400">A</span>
+            <div className="flex items-center gap-3">
+              <span className="text-[0.75rem] font-semibold text-faint" aria-hidden>A</span>
               <input
                 type="range"
                 min={1}
@@ -396,161 +444,144 @@ export function ProfileScreen() {
                 aria-label={d.profile.textSizeAdjust}
                 onChange={(event) => settings.setTextScale(1 + (Number(event.target.value) / 100) * 0.3)}
                 style={{ '--slider-fill': `${sliderValue}%` } as React.CSSProperties}
-                className="slider-track h-1.5 w-full cursor-pointer appearance-none rounded-lg focus:outline-none"
+                className="slider-track h-11 w-full cursor-pointer appearance-none bg-transparent focus:outline-none"
               />
-              <span className="text-base font-black text-gray-800">A</span>
+              <span className="text-[1rem] font-black text-ink" aria-hidden>A</span>
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-gray-100 pt-3.5">
-            <div className="flex items-center space-x-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gray-100 text-gray-700">
-                <span className="h-4 w-4 rounded-full border-[3px] border-current" />
-              </div>
-              <span className="text-sm font-semibold text-gray-900">{d.profile.highContrast}</span>
-            </div>
-            <Toggle on={settings.highContrast} onChange={settings.setHighContrast} label={d.profile.highContrast} />
+          <div className="border-t border-line p-1">
+            <Row
+              icon={<IconContrast className="size-4" stroke={2} />}
+              title={d.profile.highContrast}
+              control={
+                <Toggle on={settings.highContrast} onChange={settings.setHighContrast} label={d.profile.highContrast} />
+              }
+            />
+            <Row
+              icon={<IconPhoneCall className="size-4" stroke={2} />}
+              tone="bg-success-wash text-success"
+              title={d.profile.vibrate}
+              control={<Toggle on={settings.vibrate} onChange={settings.setVibrate} label={d.profile.vibrate} />}
+            />
           </div>
-
-          <div className="flex items-center justify-between border-t border-gray-100 pt-3.5">
-            <div className="flex items-center space-x-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-                <IconPhoneCall className="h-4 w-4" stroke={2} />
-              </div>
-              <span className="text-sm font-semibold text-gray-900">{d.profile.vibrate}</span>
-            </div>
-            <Toggle on={settings.vibrate} onChange={settings.setVibrate} label={d.profile.vibrate} />
-          </div>
-        </section>
-
-        {/* ---- Action Centre ---- */}
-        <div className="mb-2.5 px-1 text-[0.6875rem] font-bold uppercase tracking-widest text-gray-400">
-          {d.action.title}
-        </div>
-        <section className="mb-6 divide-y divide-gray-100 rounded-card border border-line bg-card p-2 shadow-card">
-          <Row
-            icon={<IconListCheck className="h-5 w-5" />}
-            iconClass="bg-orange-50 text-orange"
-            title={d.action.title}
-            sub={d.action.subtitle}
-            onClick={() => navigate('/actions')}
-          />
-        </section>
+        </Group>
 
         {/* ---- Places & family ---- */}
-        <div className="mb-2.5 px-1 text-[0.6875rem] font-bold uppercase tracking-widest text-gray-400">
-          {d.profile.sectionPlaces}
-        </div>
-        <section className="mb-6 divide-y divide-gray-100 rounded-card border border-line bg-card p-2 shadow-card">
-          <Row
-            icon={<IconHome className="h-5 w-5" fill="currentColor" />}
-            iconClass="bg-orange-50 text-orange"
-            title={d.profile.places.home}
-            sub={d.profile.places.homeSub}
-            onClick={() => navigate('/places')}
-          />
-          <Row
-            icon={<IconHeart className="h-5 w-5" fill="currentColor" />}
-            iconClass="bg-indigo-50 text-indigo-700"
-            title={d.profile.places.daughter}
-            sub={d.profile.places.daughterSub}
-            onClick={() => navigate('/places')}
-          />
-          <Row
-            icon={<IconUsers className="h-5 w-5" fill="currentColor" />}
-            iconClass="bg-emerald-50 text-emerald-600"
-            title={d.profile.places.helper}
-            sub={d.profile.places.helperSub}
-            onClick={() => navigate('/places')}
-          />
-        </section>
+        <Group label={d.profile.sectionPlaces}>
+          <div className="p-1">
+            <Row
+              icon={<IconHome className="size-4" fill="currentColor" />}
+              tone="bg-peach text-orange-deep"
+              title={d.profile.places.home}
+              sub={d.profile.places.homeSub}
+              onClick={() => navigate('/places')}
+            />
+            <Row
+              icon={<IconHeart className="size-4" fill="currentColor" />}
+              tone="bg-indigo-wash text-indigo"
+              title={d.profile.places.daughter}
+              sub={d.profile.places.daughterSub}
+              onClick={() => navigate('/places')}
+            />
+            <Row
+              icon={<IconUsers className="size-4" fill="currentColor" />}
+              tone="bg-success-wash text-success"
+              title={d.profile.places.helper}
+              sub={d.profile.places.helperSub}
+              onClick={() => navigate('/places')}
+            />
+          </div>
+        </Group>
+
+        {/* ---- Action Centre ---- */}
+        <Group label={d.action.title}>
+          <div className="p-1">
+            <Row
+              icon={<IconListCheck className="size-4" stroke={2} />}
+              tone="bg-peach text-orange-deep"
+              title={d.action.title}
+              sub={d.action.subtitle}
+              onClick={() => navigate('/actions')}
+            />
+          </div>
+        </Group>
 
         {/* ---- Privacy & consent ---- */}
-        <div className="mb-2.5 px-1 text-[0.6875rem] font-bold uppercase tracking-widest text-gray-400">
-          {d.profile.sectionPrivacy}
-        </div>
-        <section className="mb-6 divide-y divide-gray-100 rounded-card border border-line bg-card p-2 shadow-card">
-          <div className="flex items-center justify-between rounded-2xl p-3">
-            <div className="flex items-center space-x-3.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700">
-                <IconLock className="h-5 w-5" fill="currentColor" />
-              </div>
-              <div>
-                <div className="text-sm font-bold text-gray-900">{d.profile.privacy.alwaysAsk}</div>
-                <div className="text-xs text-gray-400">{d.profile.privacy.alwaysAskSub}</div>
-              </div>
-            </div>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gray-100 text-gray-500">
-              <IconLock className="h-3.5 w-3.5" fill="currentColor" />
-            </div>
+        <Group label={d.profile.sectionPrivacy}>
+          <div className="p-1">
+            <Row
+              icon={<IconLock className="size-4" fill="currentColor" />}
+              tone="bg-indigo-wash text-indigo"
+              title={d.profile.privacy.alwaysAsk}
+              sub={d.profile.privacy.alwaysAskSub}
+              control={
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-canvas-deep text-muted">
+                  <IconLock className="size-3.5" fill="currentColor" />
+                </span>
+              }
+            />
+            <Row
+              icon={<IconMicrophone className="size-4" stroke={2} />}
+              tone="bg-peach text-orange-deep"
+              title={d.profile.privacy.recordings}
+              sub={d.profile.privacy.recordingsSub}
+              href="#recordings"
+            />
+            <Row
+              icon={<IconCheck className="size-4" stroke={2} />}
+              title={d.profile.privacy.history}
+              sub={d.profile.privacy.historySub}
+              href="#history"
+            />
+            <Row
+              icon={<IconTrash className="size-4" stroke={2} />}
+              tone="bg-danger-wash text-danger"
+              title={d.profile.privacy.delete}
+              sub={d.profile.privacy.deleteSub}
+              danger
+              onClick={() => setConfirmDelete(true)}
+            />
           </div>
-          <Row
-            icon={<IconMicrophone className="h-5 w-5" stroke={2} />}
-            iconClass="bg-orange-50 text-orange"
-            title={d.profile.privacy.recordings}
-            sub={d.profile.privacy.recordingsSub}
-            href="#recordings"
-          />
-          <Row
-            icon={<IconCheck className="h-5 w-5" stroke={2} />}
-            iconClass="bg-gray-100 text-gray-700"
-            title={d.profile.privacy.history}
-            sub={d.profile.privacy.historySub}
-            href="#history"
-          />
-          <Row
-            icon={<IconTrash className="h-5 w-5" stroke={2} />}
-            iconClass="bg-red-50 text-red-500"
-            title={d.profile.privacy.delete}
-            sub={d.profile.privacy.deleteSub}
-            danger
-            onClick={() => setConfirmDelete(true)}
-          />
-        </section>
+        </Group>
 
         {/* ---- Help banner ---- */}
-        <div className="mb-5 flex items-center justify-between rounded-card bg-ink p-3.5 text-white shadow-card">
-          <div className="flex items-center space-x-3">
-            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange to-red-500">
-              <Logo size={30} variant="transparent" />
-            </div>
-            <div>
-              <div className="text-sm font-bold leading-tight">{d.profile.helpTitle}</div>
-              <div className="mt-0.5 text-xs text-gray-400">{d.profile.helpSub}</div>
-            </div>
+        <div className="mb-5 flex items-center gap-3 rounded-card bg-ink p-4 text-white shadow-card">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-white/10">
+            <Logo size={28} variant="transparent" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[0.875rem] font-bold leading-tight">{d.profile.helpTitle}</p>
+            <p className="mt-0.5 text-[0.75rem] leading-snug text-white/65">{d.profile.helpSub}</p>
           </div>
           <button
             type="button"
             aria-label={d.profile.activateVoiceHelp}
             onClick={() => navigate('/')}
-            className="p-2 text-orange hover:text-orange-400"
+            className="-mr-1.5 flex size-11 shrink-0 items-center justify-center rounded-full text-orange-bright transition-colors duration-150 hover:bg-white/10"
           >
-            <IconMicrophone className="h-5 w-5" fill="currentColor" />
+            <IconMicrophone className="size-5" fill="currentColor" />
           </button>
         </div>
 
-        {/* ---- Sign out ---- */}
-        <div className="mb-8 text-center">
-          <button
-            type="button"
-            onClick={exportData}
-            className="flex w-full items-center justify-center space-x-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-800 shadow-xs transition-all hover:bg-gray-50 active:scale-[0.99]"
-          >
-            <IconArrowLeft className="h-4 w-4 rotate-180 text-gray-600" stroke={2} />
-            <span>{d.profile.exportData}</span>
-          </button>
-          <button
-            type="button"
+        {/* ---- Data & reset ---- */}
+        <div className="mb-8 space-y-2.5">
+          <Button full variant="secondary" size="md" onClick={exportData} icon={<IconArrowLeft className="size-4 rotate-180" stroke={2} />}>
+            {d.profile.exportData}
+          </Button>
+          <Button
+            full
+            variant="ghost"
+            size="md"
             onClick={() => {
               settings.resetOnboarding()
               navigate('/welcome', { replace: true })
             }}
-            className="mt-2.5 flex w-full items-center justify-center space-x-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-800 shadow-xs transition-all hover:bg-gray-50 active:scale-[0.99]"
+            icon={<IconArrowLeft className="size-4" stroke={2} />}
           >
-            <IconArrowLeft className="h-4 w-4 text-gray-600" stroke={2} />
-            <span>{d.profile.signOut}</span>
-          </button>
-          <p className="mt-4 text-[0.6875rem] font-normal leading-relaxed text-gray-400">
+            {d.profile.signOut}
+          </Button>
+          <p className="pt-1 text-center text-[0.6875rem] leading-relaxed text-muted">
             {d.profile.footer}
           </p>
         </div>
@@ -560,19 +591,25 @@ export function ProfileScreen() {
 
       {confirmDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-6">
-          <div
-            className="absolute inset-0 bg-[#1B140F]/45 backdrop-blur-[2px]"
+          <button
+            type="button"
+            aria-label={d.actions.cancel}
+            className="absolute inset-0 bg-[#1B140F]/40"
             onClick={() => setConfirmDelete(false)}
           />
-          <div className="relative w-full max-w-sm rounded-card bg-ivory p-5 shadow-xl">
-            <p className="text-[0.875rem] leading-relaxed text-ink">{d.profile.deleteConfirm}</p>
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="relative w-full max-w-sm rounded-panel bg-canvas p-5 shadow-[0_18px_60px_-20px_rgba(23,23,29,0.45)]"
+          >
+            <p className="text-[0.9375rem] leading-relaxed text-ink">{d.profile.deleteConfirm}</p>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
               <Button variant="secondary" size="md" onClick={() => setConfirmDelete(false)}>
                 {d.actions.cancel}
               </Button>
               <Button
+                variant="danger"
                 size="md"
-                className="from-[#E24B5C] to-[#C0394A]"
                 onClick={() => {
                   clearAll()
                   setConfirmDelete(false)

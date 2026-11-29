@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { SpeechRecognition } from '@capacitor-community/speech-recognition'
-import type { AsrHandlers, AsrSession } from './asr'
+import type { AsrErrorCode, AsrHandlers, AsrSession } from './asr'
 
 /**
  * On-device speech recognition through Android's SpeechRecognizer.
@@ -62,15 +62,15 @@ export function startNativeAsr(options: {
     handlers.onEnd?.(reason)
   }
 
-  const armSilence = () => {
+  const armSilence = (delayMs: number = silenceMs) => {
     if (silenceTimer !== undefined) window.clearTimeout(silenceTimer)
     silenceTimer = window.setTimeout(() => {
       if (!sawResult) handlers.onError?.('no-speech')
       finish('silence')
-    }, silenceMs)
+    }, delayMs)
   }
 
-  void (async () => {
+  const attempt = async (retried: boolean): Promise<void> => {
     try {
       const permission = await SpeechRecognition.requestPermissions()
       if (permission.speechRecognition !== 'granted') {
@@ -79,10 +79,22 @@ export function startNativeAsr(options: {
         return
       }
 
+      // A retry must not stack a second set of listeners on the first set.
+      await SpeechRecognition.removeAllListeners().catch(() => {})
+
+      await SpeechRecognition.addListener('micLevel', (data: { level?: number }) => {
+        if (stopped) return
+        handlers.onLevel?.(data.level ?? 0)
+      })
+
       await SpeechRecognition.addListener('partialResults', (data: { matches?: string[] }) => {
         const text = data.matches?.[0] ?? ''
         if (!text || stopped) return
         sawResult = true
+        // Keep the latest transcript as the final text: with partial results
+        // this listener is the only place the words arrive, so dropping it
+        // would make the turn end with nothing to ingest.
+        finalText = text
         armSilence()
         handlers.onInterim?.(text)
       })
@@ -90,19 +102,54 @@ export function startNativeAsr(options: {
       handlers.onStart?.()
       maxTimer = window.setTimeout(() => finish('silence'), 30000)
 
+      // With `partialResults` the plugin resolves as soon as it starts and
+      // carries no payload — the transcript arrives through the listener, and
+      // the turn ends on silence or on `stop()`. Reading `.matches` off this
+      // empty result threw "undefined is not an object", which the UI reported
+      // as "no microphone found".
       const result = await SpeechRecognition.start({
         language: lang,
         maxResults: 1,
         partialResults: true,
         popup: false,
       })
-      finalText = result.matches?.[0] ?? finalText
-      finish('user')
-    } catch {
-      handlers.onError?.('unavailable')
+      const immediate = result?.matches?.[0]
+      if (immediate) {
+        finalText = immediate
+        finish('user')
+      } else {
+        // The recogniser needs longer than the trailing-silence gap to produce
+        // its first partial result; ending at 2.5s cut people off mid-sentence.
+        armSilence(Math.max(silenceMs, 12000))
+      }
+    } catch (cause) {
+      // The platform rejects with a plain message, so classify it rather than
+      // lumping every failure under "no microphone": a call in progress holds
+      // the audio session and must not be reported as missing hardware.
+      const detail = (cause as { message?: string } | null)?.message ?? 'unknown'
+      const lower = detail.toLowerCase()
+      const code: AsrErrorCode =
+        lower.includes('already in use') || lower.includes('busy')
+          ? 'busy'
+          : lower.includes('permission')
+            ? 'denied'
+            : 'unavailable'
+      // The audio session may still be settling after a spoken reply or a
+      // previous turn. One short retry keeps that race from being reported as
+      // missing hardware.
+      if (!retried && (code === 'busy' || code === 'unavailable')) {
+        await new Promise((resolve) => window.setTimeout(resolve, 700))
+        if (!stopped) {
+          await attempt(false)
+          return
+        }
+      }
+      handlers.onError?.(code, detail)
       finish('error')
     }
-  })()
+  }
+
+  void attempt(true)
 
   return {
     stop: () => {

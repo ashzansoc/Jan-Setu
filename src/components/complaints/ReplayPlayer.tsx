@@ -1,5 +1,5 @@
 import { IconInfoCircle, IconPlayerPause, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
-import type { Complaint, TimelineStep } from '@/lib/complaints/types'
+import type { Complaint } from '@/lib/complaints/types'
 import { displayTitle, shortLocation } from '@/lib/complaints/display'
 import { useDict, useUiLang } from '@/lib/i18n'
 import { Logo } from '@/components/Logo'
@@ -8,22 +8,8 @@ import { cn } from '@/lib/cn'
 const BAR_COUNT = 13
 const BAR_HEIGHTS = [8, 20, 28, 16, 24, 28, 12, 20, 24, 16, 20, 12, 8]
 
-const TONE: Record<TimelineStep, string> = {
-  request: 'bg-[#28322E]',
-  understanding: 'bg-[#28322E]',
-  location: 'bg-[#28322E]',
-  department: 'bg-[#28322E]',
-  generation: 'bg-[#28322E]',
-  consent: 'bg-[#28322E]',
-  submission: 'bg-[#28322E]',
-  acknowledgement: 'bg-[#28322E]',
-  in_progress: 'bg-[#28322E]',
-  resolution: 'bg-[#28322E]',
-  reopened: 'bg-[#28322E]',
-  amendment: 'bg-[#28322E]',
-  assisted_filing: 'bg-[#3A2E1E]',
-  user_confirmed: 'bg-[#28322E]',
-}
+/* The player is the one dark surface in the app. */
+const TONE = 'bg-white/10'
 
 function clock(seconds: number): string {
   const safe = Math.max(0, Math.round(seconds))
@@ -73,24 +59,21 @@ export function ReplayPlayer({
 
   return (
     <section
-      className="rounded-[26px] bg-[#1C1C24] p-5 text-white shadow-[0_18px_40px_-18px_rgba(23,23,29,0.55)]"
+      className="rounded-panel bg-ink p-5 text-white shadow-[0_18px_40px_-20px_rgba(23,23,29,0.6)]"
       aria-label={d.replay.title}
     >
       <div className="mb-5 flex items-center gap-3.5">
         <span
-          className={cn(
-            'flex size-11 shrink-0 items-center justify-center rounded-xl',
-            TONE[complaint.timeline[0]?.step ?? 'request'],
-          )}
+          className={cn('flex size-11 shrink-0 items-center justify-center rounded-[12px]', TONE)}
           aria-hidden
         >
-          <IconTrash className="size-5 text-[#2DD4BF]" stroke="currentColor" aria-hidden />
+          <IconTrash className="size-5 text-orange-bright" stroke="currentColor" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[1rem] font-bold tracking-tight text-white">
             {displayTitle(complaint, uiLang)}
           </h2>
-          <p className="mt-0.5 truncate text-[0.75rem] text-[#B6B6C2]">
+          <p className="mt-0.5 truncate text-[0.75rem] text-white/65">
             {shortLocation(complaint.location.label)}
             {complaint.reference ? ` · ${complaint.reference}` : ''}
           </p>
@@ -104,7 +87,7 @@ export function ReplayPlayer({
           data-testid="replay-toggle"
           onClick={onToggle}
           aria-label={playing ? d.replay.pause : d.replay.play}
-          className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-[#FF5722] to-[#FF7043] shadow-[0_10px_24px_-8px_rgba(255,87,34,0.7)] transition-transform active:scale-95"
+          className="flex size-[54px] shrink-0 items-center justify-center rounded-full bg-orange shadow-[0_10px_24px_-10px_rgba(232,98,31,0.9)] transition-transform duration-150 active:scale-95"
         >
           {playing ? (
             <IconPlayerPause size={20} className="fill-white text-white" stroke={0} />
@@ -120,16 +103,14 @@ export function ReplayPlayer({
                 key={bar}
                 className={cn(
                   'w-[3px] rounded-full transition-colors duration-200',
-                  bar < playedBars
-                    ? 'bg-gradient-to-t from-[#FF5722] to-[#FF7043]'
-                    : 'bg-[#424254]',
+                  bar < playedBars ? 'bg-orange' : 'bg-white/22',
                   playing && bar === activeBar && 'animate-pulse',
                 )}
                 style={{ height }}
               />
             ))}
           </div>
-          <div className="mt-1 flex items-center justify-between text-[0.6875rem] text-[#9A9AA6]">
+          <div className="mt-1 flex items-center justify-between text-[0.6875rem] text-white/60">
             <span data-testid="replay-counter" className="tabular">
               {d.replay.stepCounter(Math.min(index + 1, stepCount), stepCount)} · {clock(elapsed)}
             </span>
@@ -140,7 +121,7 @@ export function ReplayPlayer({
 
       <div className="flex items-center justify-between pt-1">
         <div
-          className="inline-flex rounded-full bg-[#2B2B36] p-1 text-[0.75rem] font-medium"
+          className="inline-flex min-w-0 shrink rounded-chip bg-white/12 p-1 text-[0.75rem] font-medium"
           role="group"
           aria-label={d.profile.voiceLanguage}
         >
@@ -157,10 +138,10 @@ export function ReplayPlayer({
               onClick={() => onLang(option.id)}
               aria-pressed={lang === option.id}
               className={cn(
-                'rounded-full px-3 py-1 transition-colors',
+                'min-h-[44px] min-w-[44px] shrink-0 rounded-chip px-2.5 text-[0.6875rem] transition-colors duration-150',
                 lang === option.id
-                  ? 'bg-white font-semibold text-[#17171D] shadow-sm'
-                  : 'text-[#9A9AA6] hover:text-white',
+                  ? 'bg-white font-semibold text-ink'
+                  : 'text-white/65 hover:text-white',
                 option.id === 'hi' && 'deva',
                 option.id === 'bn' && 'beng',
               )}
@@ -174,10 +155,10 @@ export function ReplayPlayer({
           type="button"
           onClick={onSpeed}
           aria-label={d.profile.voiceSpeed}
-          className="flex items-center gap-1 rounded-full bg-[#2B2B36] px-2.5 py-1.5 text-[0.75rem] font-medium text-[#C9C9D2] transition-all hover:bg-[#343442] active:scale-90"
+          className="flex h-11 items-center gap-1 rounded-chip bg-white/12 px-3.5 text-[0.75rem] font-medium text-white/80 transition-colors duration-150 hover:bg-white/20 active:scale-95"
         >
           <span className="tabular">{speed}x</span>
-          <IconInfoCircle className="size-3.5 text-[#9A9AA6]" aria-hidden />
+          <IconInfoCircle className="size-3.5 text-white/55" aria-hidden />
         </button>
       </div>
     </section>

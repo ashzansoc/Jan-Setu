@@ -86,43 +86,43 @@ export function AssistedFilingScreen() {
   return (
     <div className="app-bloom min-h-svh">
       <div className="mx-auto flex min-h-svh w-full max-w-[560px] flex-col">
-        <header className="safe-x sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-card/95 pb-2.5 pt-[max(12px,env(safe-area-inset-top))] shadow-sm backdrop-blur">
+        <header className="safe-x sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-surface/95 pb-2.5 pt-[max(12px,env(safe-area-inset-top))] shadow-sm backdrop-blur">
           <button
             onClick={() => navigate(-1)}
             aria-label="Back"
-            className="-ml-2 flex size-10 items-center justify-center rounded-full text-ink transition-all hover:bg-black/5 active:scale-90"
+            className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-ink/[0.05] active:scale-90"
           >
-            <IconArrowLeft size={21} stroke={2.2} />
+            <IconArrowLeft size={21} stroke={2} />
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[1.0625rem] font-bold leading-tight text-ink">Assisted Filing</h1>
-            <p className="truncate text-[0.78125rem] text-muted">AI handles the complexity. You stay in control.</p>
+            <p className="truncate text-[0.8125rem] text-muted">AI handles the complexity. You stay in control.</p>
           </div>
           <IconSparkles size={20} className="text-orange" />
         </header>
 
         <main className="safe-x flex-1 space-y-4 overflow-y-auto py-4">
           {/* service identified */}
-          <section className="rounded-card border border-line bg-card p-4 shadow-card">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-widest text-muted">Service</p>
+          <section className="rounded-card border border-line bg-surface p-4 shadow-card">
+            <p className="eyebrow">Service</p>
             {session?.service ? (
               <>
                 <h2 className="mt-1 text-[1.0625rem] font-bold text-ink">{session.service.department}</h2>
-                <p className="text-[0.84375rem] text-muted">{session.service.name}</p>
-                <p className="mt-1 truncate font-mono text-[0.71875rem] text-muted/80">
+                <p className="text-[0.875rem] text-muted">{session.service.name}</p>
+                <p className="mt-1.5 truncate font-mono text-[0.75rem] text-muted">
                   {session.service.applicationUrl}
                 </p>
               </>
             ) : (
-              <p className="mt-1 text-[0.84375rem] text-muted">
+              <p className="mt-1 text-[0.875rem] text-muted">
                 {starting ? 'Identifying the right government service…' : 'No verified service matched.'}
               </p>
             )}
           </section>
 
           {/* progress */}
-          <section className="rounded-card border border-line bg-card p-4 shadow-card">
-            <ol className="space-y-2.5">
+          <section className="rounded-card border border-line bg-surface p-4 shadow-card">
+            <ol className="space-y-3">
               {STEPS.map((label, i) => {
                 const done = i < activeStep && !notConfigured
                 const current = i === activeStep && !notConfigured
@@ -139,8 +139,8 @@ export function AssistedFilingScreen() {
                     )}
                     <span
                       className={cn(
-                        'text-[0.84375rem]',
-                        current ? 'font-bold text-ink' : done ? 'text-ink/70' : 'text-muted',
+                        'text-[0.875rem]',
+                        current ? 'font-bold text-ink' : done ? 'text-ink-soft' : 'text-muted',
                       )}
                     >
                       {label}
@@ -153,20 +153,20 @@ export function AssistedFilingScreen() {
 
           {/* not configured → honest handoff to sandbox */}
           {notConfigured && !starting && (
-            <section className="rounded-card border border-amber-300 bg-amber-50 p-4 shadow-card">
+            <section className="rounded-card border border-warn/25 bg-warn-wash p-4">
               <div className="flex items-start gap-3">
-                <IconShieldExclamation size={22} className="mt-0.5 shrink-0 text-amber-700" />
+                <IconShieldExclamation size={22} className="mt-px shrink-0 text-warn" aria-hidden />
                 <div>
-                  <h3 className="text-[0.9375rem] font-bold text-amber-950">Browser automation needs setup</h3>
-                  <p className="mt-1 text-[0.8125rem] leading-relaxed text-amber-900">
+                  <h3 className="text-[0.9375rem] font-bold text-warn">Browser automation needs setup</h3>
+                  <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-warn/90">
                     The Skyvern filing engine isn’t configured on the server yet. You can still try the
                     assisted portal now — JANSETU fills the form and you complete only the secure fields.
                   </p>
                   <button
                     onClick={() => navigate('/portal-login')}
-                    className="mt-3 inline-flex items-center gap-2 rounded-btn bg-gradient-to-br from-orange-bright to-coral px-4 py-2.5 text-[0.84375rem] font-semibold text-white shadow-md active:scale-95"
+                    className="mt-3.5 inline-flex h-11 items-center gap-2 rounded-btn bg-orange px-4 text-[0.875rem] font-semibold text-white transition-transform duration-150 active:scale-95"
                   >
-                    Continue in assisted sandbox <IconArrowRight size={16} />
+                    Continue in assisted sandbox <IconArrowRight size={16} aria-hidden />
                   </button>
                 </div>
               </div>
@@ -175,7 +175,7 @@ export function AssistedFilingScreen() {
 
           {/* waiting for user input */}
           {session && (session.state === 'WAITING_FOR_USER_INPUT' || session.state === 'WAITING_FOR_CAPTCHA') && (
-            <section className="rounded-card border border-line bg-card p-4 shadow-card">
+            <section className="rounded-card border border-line bg-surface p-4 shadow-card">
               <h3 className="text-[0.9375rem] font-bold text-ink">
                 {session.fields.find((f) => f.id === inputField)?.label ?? 'Information needed'}
               </h3>
@@ -184,47 +184,47 @@ export function AssistedFilingScreen() {
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   placeholder="Type or speak…"
-                  className="min-w-0 flex-1 rounded-btn border border-line-strong bg-white px-3.5 py-2.5 text-[0.875rem] text-ink focus:border-orange focus:outline-none"
+                  className="h-12 min-w-0 flex-1 rounded-btn border border-line-strong bg-surface px-3.5 text-[0.875rem] text-ink focus:border-orange focus:outline-none"
                 />
                 <button
                   onClick={() => (dict.listening ? dict.stop() : dict.start())}
                   aria-label="Speak"
                   className={cn(
-                    'flex size-11 shrink-0 items-center justify-center rounded-full active:scale-90',
-                    dict.listening ? 'bg-coral text-white' : 'bg-peach text-orange',
+                    'flex size-11 shrink-0 items-center justify-center rounded-full transition-transform duration-150 active:scale-90',
+                    dict.listening ? 'bg-coral text-white' : 'bg-peach text-orange-deep',
                   )}
                 >
-                  <IconMicrophone size={20} />
+                  <IconMicrophone size={20} aria-hidden />
                 </button>
               </div>
-              {dict.listening && <p className="mt-1 text-[0.75rem] text-muted">Listening… {dict.interim}</p>}
+              {dict.listening && <p className="mt-2 text-[0.75rem] text-muted">Listening… {dict.interim}</p>}
               <button
                 onClick={() => void submitField()}
                 disabled={!inputValue.trim()}
-                className="mt-3 inline-flex items-center gap-2 rounded-btn bg-ink px-4 py-2.5 text-[0.84375rem] font-semibold text-white active:scale-95 disabled:opacity-50"
+                className="mt-3.5 inline-flex h-11 items-center gap-2 rounded-btn bg-ink px-4 text-[0.875rem] font-semibold text-white transition-transform duration-150 active:scale-95 disabled:opacity-50"
               >
-                Confirm <IconCheck size={16} />
+                Confirm <IconCheck size={16} aria-hidden />
               </button>
             </section>
           )}
 
           {session?.state === 'COMPLETED' && (
-            <section className="rounded-card border border-success/30 bg-success/10 p-4 text-center shadow-card">
-              <IconCheck size={32} className="mx-auto text-success" />
-              <h3 className="mt-2 text-[1rem] font-bold text-ink">Submitted & verified</h3>
+            <section className="rounded-card border border-success/30 bg-success-wash p-4 text-center">
+              <IconCheck size={32} className="mx-auto text-success" aria-hidden />
+              <h3 className="mt-2.5 text-[1rem] font-bold text-ink">Submitted &amp; verified</h3>
               {session.reference && (
-                <p className="mt-1 font-mono text-[0.84375rem] text-ink/80">Ref: {session.reference}</p>
+                <p className="mt-1.5 font-mono text-[0.875rem] text-ink-soft">Ref: {session.reference}</p>
               )}
             </section>
           )}
         </main>
 
-        <footer className="safe-x shrink-0 border-t border-line bg-card p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+        <footer className="safe-x shrink-0 border-t border-line bg-canvas p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
           <button
             onClick={() => navigate('/')}
-            className="flex w-full items-center justify-center gap-2 rounded-btn border border-line-strong bg-white px-4 py-3 text-[0.875rem] font-semibold text-ink active:scale-95"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-btn border border-line-strong bg-surface px-4 text-[0.875rem] font-semibold text-ink transition-transform duration-150 active:scale-95"
           >
-            <IconExternalLink size={16} /> Back to JANSETU Voice
+            <IconExternalLink size={16} aria-hidden /> Back to JANSETU Voice
           </button>
         </footer>
       </div>

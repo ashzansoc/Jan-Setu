@@ -82,12 +82,12 @@ export function ReopenSheet({
     >
       <div className="pb-1">
         <div className="rounded-2xl border border-line bg-white px-4 py-3">
-          <p className="text-[0.90625rem] font-bold leading-snug text-ink">
+          <p className="text-[0.9375rem] font-bold leading-snug text-ink">
             {displayTitle(complaint, lang)}
           </p>
           <p className="mt-0.5 text-[0.75rem] text-muted">{complaint.location.label}</p>
           {complaint.reference && (
-            <p className="mt-1 text-[0.71875rem] tabular text-muted/80">
+            <p className="mt-1 text-[0.75rem] tabular text-muted/80">
               {d.complaints.ref} {complaint.reference}
             </p>
           )}
@@ -98,13 +98,13 @@ export function ReopenSheet({
             <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#FFF3EA]">
               <IconCheck size={26} stroke={3} className="text-orange" />
             </div>
-            <p className="mt-3 text-[0.84375rem] font-semibold text-ink">{d.sheets.reopenDone}</p>
+            <p className="mt-3 text-[0.875rem] font-semibold text-ink">{d.sheets.reopenDone}</p>
             {reference && (
               <p className="mt-1.5 rounded-xl bg-[#FFF6EE] px-3 py-2 text-[0.8125rem] font-semibold tabular text-ink">
                 {d.complaints.ref} {reference}
               </p>
             )}
-            <p className="mt-2 text-[0.71875rem] leading-relaxed text-muted">
+            <p className="mt-2 text-[0.75rem] leading-relaxed text-muted">
               {d.verification.sandboxNote}
             </p>
           </div>

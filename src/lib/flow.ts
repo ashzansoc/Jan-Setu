@@ -21,10 +21,18 @@ import {
 import { isElevenLabsActive, loadVoiceConfig } from '@/services/elevenlabs'
 import { startLevels, type LevelSession } from '@/lib/voice/levels'
 import { cancelSpeech, speak } from '@/lib/voice/tts'
+import { isElevenLabsSpeaking } from '@/services/elevenlabs/tts'
+import { isWhisperSttActive } from '@/services/openrouter/stt'
+import { isSarvamSpeaking } from '@/services/sarvam/tts'
 import { CATEGORY_LABEL, type UiLang } from '@/lib/complaints/types'
 import { CATEGORY_LEXICON } from '@/lib/ai/lexicon'
 import { forPastDuration } from '@/lib/format'
 import { dictFor } from '@/lib/i18n'
+import { decideRoute } from '@/lib/ai/decide'
+import { conversationalReply } from '@/lib/ai/chat'
+import { logLine } from '@/lib/log'
+import { researchAuthority } from '@/lib/action/research'
+import { Browser } from '@capacitor/browser'
 
 /**
  * The conversation controller.
@@ -101,6 +109,49 @@ function dict() {
 const CONVERSATIONAL =
   /\b(hello|hi|hey|namaste|namaskar|good morning|good evening|good night|can you hear me|can you hear|are you there|are you listening|are you working|test|testing|thanks|thank you|dhanyavaad|shukriya|okay|ok)\b/i
 
+/**
+ * A question about the microphone or the assistant itself ("can you hear my
+ * voice", "are you listening?") is never a complaint, even when it happens to
+ * contain a word from the category lexicon. These win over the problem-term
+ * veto below — without that, "Can you hear my voice" was filed as a civic
+ * issue and the app answered with a category prompt.
+ */
+const META_QUESTION =
+  /\b(can you hear|do you hear|can you hear me|are you listening|are you there|are you working|can you understand)\b/i
+const META_QUESTION_HI =
+  /(क्या आप (मुझे|मेरी आवाज़|मेरा|ये|यह) ?(सुन|सुनाई)|सुन (सकते|रहे हैं)|आवाज़ (सुनाई|आ रही|रही है)|टेस्ट)/i
+/**
+ * Romanised Hindi, which is how most people actually speak to this app.
+ * The recogniser stretches vowels ("Kyaa", "Awaaz", "Sun Par Hai"), so the text
+ * is collapsed before matching — `kyaa` must not defeat `kya`.
+ */
+function collapseRepeats(text: string): string {
+  return text.toLowerCase().replace(/([a-z\u0900-\u097F])\1+/g, '$1')
+}
+
+/**
+ * Romanised Hindi carries no Devanagari to detect, so fall back to the function
+ * words that only appear in Hindi speech. Without this, "kya aap meri aawaz sun
+ * paa rahe hai" was answered in English.
+ */
+const HINDI_WORD =
+  /\b(kya|kyun|kaise|kahan|kab|aap|meri|mera|mere|mujhe|humara|hain|hai|nahi|nahin|par|aur|sun|rahi|rahe|paani|kitna|yeh|woh|acha|theek|ghar|bahar|kachra|kooda|safai|bijli)\b/i
+
+const QUESTION_WORD = /\b(kya|kyun|kaise|kab|kahan|can|do|does|are|is|what|where|when|why|how)\b/i
+const HEAR_WORD = /\b(sun|suna|sunna|samajh|samajhna|suk|par|rahe|rahi)\b/i
+const VOICE_WORD = /\b(awaz|avaz|आवाज़|आवाज)\b/i
+const META_QUESTION_ROMAN = /\b(kya|kyun|kaise)\b[\s\S]{0,50}\b(sun|suna|sunna|samajh|samajhna|suk)\b/i
+
+/** True for "can you hear my voice" in English, Devanagari or romanised Hindi. */
+function isMetaQuestion(text: string): boolean {
+  if (META_QUESTION.test(text) || META_QUESTION_HI.test(text)) return true
+  const t = collapseRepeats(text)
+  if (META_QUESTION_ROMAN.test(t)) return true
+  // A question that mentions the voice and a hearing verb is about the app, not
+  // about a civic problem.
+  return VOICE_WORD.test(t) && HEAR_WORD.test(t) && QUESTION_WORD.test(t)
+}
+
 function hasProblemTerm(text: string): boolean {
   const lower = text.toLowerCase()
   return Object.values(CATEGORY_LEXICON).some((terms) =>
@@ -110,7 +161,12 @@ function hasProblemTerm(text: string): boolean {
 
 function isConversational(text: string): boolean {
   const words = text.trim().split(/\s+/).filter(Boolean)
-  if (words.length > 7) return false
+  if (words.length > 10) return false
+  if (isMetaQuestion(text)) return true
+  // Any question that names no problem from the lexicon is a conversation turn.
+  // Without this, an unrecognised question ("Kyaa aap meri Awaaz Sun Par Hai")
+  // reached the model, which invented a streetlight complaint from nothing.
+  if (QUESTION_WORD.test(collapseRepeats(text)) && !hasProblemTerm(text)) return true
   if (!CONVERSATIONAL.test(text)) return false
   // A real problem report always names something from the category lexicon.
   return !hasProblemTerm(text)
@@ -174,7 +230,9 @@ export async function beginListening(): Promise<void> {
   // unavailable — a transient miss must not disable the microphone.
   if (!isElevenLabsActive()) await loadVoiceConfig()
   const useWebSpeech = isAsrSupported() && !native
-  const useRecorder = isRecorderSupported() && isElevenLabsActive() && (native || !isAsrSupported())
+  // Speech-to-text is Whisper's: record with MediaRecorder and transcribe the
+  // clip. The on-device recogniser remains the fallback when no key is set.
+  const useRecorder = isRecorderSupported() && isWhisperSttActive() && !isAsrSupported()
   // With no transcription service reachable, fall back to the device's own
   // recogniser so a packaged app can still take a spoken turn offline.
   const useNativeAsr = native && !useRecorder && isNativeAsrSupported()
@@ -199,10 +257,11 @@ export async function beginListening(): Promise<void> {
   // transcript but let the next listen re-detect in the new language.
   const lang = switched ? speechLang() : (store.extraction?.speechLang ?? speechLang())
 
-  // The recorder exposes its own analyser; opening a second capture stream for
-  // the level meter makes iOS hand back a dead track, so only start one when the
-  // Web Speech path is in use.
-  if (!levelSession && !useRecorder) {
+  // Only the Web Speech path needs a separate capture stream for the meter. The
+  // recorder has its own analyser, and the native recogniser drives the orb from
+  // its own audio tap —a second getUserMedia stream on iOS fights the native
+  // session and leaves the recogniser with silence.
+  if (!levelSession && useWebSpeech) {
     void startLevels((value) => useAudioLevel.getState().setLevel(value)).then((session) => {
       // Only keep it if we are still listening by the time permission resolves.
       if (useConversation.getState().phase === 'listening') levelSession = session
@@ -219,6 +278,7 @@ export async function beginListening(): Promise<void> {
           pendingFinal = text
         },
         onError: (code) => {
+          logLine(`ERR(recorder): ${code}`)
           if (code === 'empty') return
           stopLevels()
           // Say what actually happened — a bare "something went wrong" gives
@@ -265,7 +325,8 @@ export async function beginListening(): Promise<void> {
     onFinal: (text) => {
       pendingFinal = text
     },
-    onError: (code) => {
+    onError: (code, detail) => {
+      logLine(`ERR(asr): ${code}${detail ? ` — ${detail}` : ''}`)
       if (code === 'no-speech') return
       stopLevels()
       const key =
@@ -276,7 +337,7 @@ export async function beginListening(): Promise<void> {
             : code === 'busy'
               ? 'micBusy'
               : 'generic'
-      state().setError(key, code)
+      state().setError(key, code, detail ?? null)
     },
     onEnd: (reason) => {
       stopLevels()
@@ -296,7 +357,13 @@ export async function beginListening(): Promise<void> {
   }
 
   if (useNativeAsr) {
-    asrSession = startNativeAsr({ lang, handlers: asrHandlers })
+    asrSession = startNativeAsr({
+      lang,
+      handlers: {
+        ...asrHandlers,
+        onLevel: (level) => useAudioLevel.getState().setLevel(level),
+      },
+    })
     return
   }
 
@@ -308,9 +375,41 @@ export function finishListening(): void {
 }
 
 /** Runs one utterance through the pipeline. Used by voice, typing and chips. */
+
+/** Yes/no answers to "should I register this?" in English and romanised Hindi. */
+const AFFIRM = /^(\s*(haan|han|ha|hmm|yes|yeah|yep|sahi|theek|thik|ok|okay|kar do|kardo|kar dein|register|submit|haan karo)\b)/i
+const DENY = /^(\s*(nahi|nahin|no|not|mat|rehne|rehne do|cancel|ruko|wait|theek nahi)\b)/i
+
 export async function ingest(rawText: string): Promise<void> {
   const text = rawText.trim()
   if (!text) return
+  logLine(`SAID: ${text}`)
+
+  // A pending channel choice is answered before anything else.
+  if (state().pendingChoice) {
+    const choice = parseChannelChoice(text)
+    if (choice) {
+      logLine(`CHOICE: ${choice}`)
+      await dispatchChannel(choice)
+      return
+    }
+    state().setPendingChoice(false)
+    logLine('CHOICE: not understood — asking again')
+  }
+
+  // A pending confirmation is answered first: yes drafts it, anything else is
+  // treated as a correction and the conversation continues.
+  if (state().pendingConfirm) {
+    const pending = state().extraction
+    if (pending && AFFIRM.test(text)) {
+      state().setPendingConfirm(false)
+      logLine('CONFIRM: yes')
+      await finalize(pending, state().transcript || text)
+      return
+    }
+    state().setPendingConfirm(false)
+    logLine(`CONFIRM: not yet — ${DENY.test(text) ? 'denied' : 'correcting'}`)
+  }
 
   // A recogniser annotation ("[बीप की आवाज़]") is not a citizen's words. Never
   // let it become a draft, a complaint or a turn.
@@ -328,13 +427,74 @@ export async function ingest(rawText: string): Promise<void> {
   lastIngest = { text, at: now }
 
   // Conversation first: a greeting gets an answer, not a category demand.
-  if (isConversational(text)) {
-    const reply = dict().conversational.reply
+  // Decide first: talking vs doing, and through which channel. The heuristic is
+  // only the fallback when the decider cannot be reached.
+  const thread = state()
+    .turns.slice(-6)
+    .map((turn) => `${turn.role === 'user' ? 'Citizen' : 'Assistant'}: ${turn.text}`)
+    .join('\n')
+  // Fallback only. A citizen already in a conversation must not be handed a
+  // draft because the routing call timed out: stay conversational unless the
+  // sentence actually names a problem.
+  const previousRoute = state().route
+  const fallbackMode: 'conversation' | 'action' =
+    isConversational(text) || (previousRoute?.mode === 'conversation' && !hasProblemTerm(text))
+      ? 'conversation'
+      : 'action'
+
+  // Hard gate: a sentence that names no problem is conversation, whatever the
+  // model thinks. Without this a bare follow-up ("front of my house") was read
+  // as a fresh complaint and turned into a draft.
+  const route = hasProblemTerm(text)
+    ? await decideRoute(text, thread || undefined, { mode: fallbackMode })
+    : {
+        mode: 'conversation' as const,
+        channel: 'none' as const,
+        needsUserInput: false,
+        confidence: 1,
+        source: 'fallback' as const,
+      }
+  state().setRoute(route)
+  logLine(`ROUTE: ${route.mode}/${route.channel} src=${route.source} conf=${route.confidence.toFixed(2)}`)
+
+  if (route.mode === 'conversation') {
+    // Answer in the language the citizen actually spoke, not the interface
+    // language and not the configured speech language — a Hindi question must
+    // not get an English reply just because the setting says en-IN.
+    const spoken = speechLang()
+    const replyLang: UiLang =
+      /[\u0900-\u097F]/.test(text) || HINDI_WORD.test(collapseRepeats(text)) ? 'hi' : 'en'
+    // Answer the actual question; the canned line is only a fallback.
+    const reply =
+      (await conversationalReply(text, thread || undefined, replyLang)) ??
+      dictFor(replyLang).conversational.reply
     state().addTurn('user', text)
     state().addTurn('assistant', reply)
     state().setInterim('')
-    state().setPhase('idle')
-    await speak(reply, { lang: speechLang(), rate: useSettings.getState().voiceSpeed })
+    // Hold the speaking state so the orb animates and the label changes while
+    // the reply is actually playing, instead of showing "Tap to speak".
+    logLine(`REPLY: ${reply}`)
+    state().setPhase('clarifying')
+    // Do not await: if playback never reports completion the phase would stay
+    // "speaking" and the orb would ignore every later tap.
+    const backToIdle = () => {
+      if (useConversation.getState().phase === 'clarifying') state().setPhase('idle')
+      // Keep the conversation going without another tap — but never while the
+      // reply is still audible, or the mic records the assistant's own voice
+      // and the turn is discarded as an echo.
+      if (turnOrigin === 'text' || useConversation.getState().phase !== 'idle') return
+      const resume = (attempt: number) => {
+        if (useConversation.getState().phase !== 'idle') return
+        if ((isSarvamSpeaking() || isElevenLabsSpeaking()) && attempt < 8) {
+          window.setTimeout(() => resume(attempt + 1), 400)
+          return
+        }
+        void beginListening()
+      }
+      resume(0)
+    }
+    void speak(reply, { lang: spoken, rate: useSettings.getState().voiceSpeed, onEnd: backToIdle })
+    window.setTimeout(backToIdle, 10000)
     return
   }
 
@@ -347,7 +507,13 @@ export async function ingest(rawText: string): Promise<void> {
   store.setPhase('processing')
 
   const previous = store.extraction ?? emptyExtraction(speechLang())
-  const result = await analyzeInput(text, { speechLang: previous.speechLang })
+  // Recent turns give the model the thread, so "what about yesterday" resolves
+  // against what was already said instead of being read as a fresh complaint.
+  const context = store.turns
+    .slice(-6)
+    .map((turn) => `${turn.role === 'user' ? 'Citizen' : 'Assistant'}: ${turn.text}`)
+    .join('\n')
+  const result = await analyzeInput(text, { speechLang: previous.speechLang, context })
   const merged = mergeExtractions(previous, result.extraction)
 
   // If we just asked "which area is this?", the answer *is* the location —
@@ -391,7 +557,100 @@ export async function ingest(rawText: string): Promise<void> {
     return
   }
 
-  await finalize(merged, transcript)
+  // Find out who can actually fix this before drafting anything.
+  await researchAndOffer(merged)
+  return
+}
+
+/** Channel the citizen picked: email, the authority's portal, or both. */
+export type ChannelChoice = 'mail' | 'portal' | 'both'
+
+/** Understands "mail", "portal", "both" in English and romanised Hindi. */
+function parseChannelChoice(text: string): ChannelChoice | null {
+  const value = text.toLowerCase()
+  const wantsMail = /\b(mail|email|ईमेल|ई-मेल|mail karo|mail bhejo)\b/.test(value)
+  const wantsPortal = /\b(portal|website|site|platform|पोर्टल|portal par|portal kholo)\b/.test(value)
+  const wantsBoth = /\b(both|dono|donon|both karo|dono karo|email bhi portal bhi)\b/.test(value)
+  if (wantsBoth || (wantsMail && wantsPortal)) return 'both'
+  if (wantsMail) return 'mail'
+  if (wantsPortal) return 'portal'
+  return null
+}
+
+/** Speaks the research finding, then asks mail / portal / both. */
+async function researchAndOffer(extraction: Extraction): Promise<void> {
+  const store = state()
+  const d = dict()
+
+  store.setPhase('processing')
+  await speak(d.tts.checking, { lang: extraction.speechLang, rate: useSettings.getState().voiceSpeed })
+
+  const result = await researchAuthority(extraction)
+  store.setResearch(result)
+  logLine(`RESEARCH: ${result.authority} | verified=${result.verified} | portal=${result.portalUrl ?? '-'} | email=${result.email ?? '-'}`)
+
+  const finding = result.verified ? d.tts.foundAuthority(result.authority) : d.tts.unknownAuthority
+  const spoken = `${finding} ${d.tts.chooseChannel}`
+
+  store.addTurn('assistant', spoken)
+  store.setPendingChoice(true)
+  store.setPendingConfirm(false)
+  store.setQuestion(null, store.asked)
+  store.setPhase('clarifying')
+
+  lastSpoken = { text: spoken, at: Date.now() }
+  await speak(spoken, { lang: extraction.speechLang, rate: useSettings.getState().voiceSpeed })
+
+  if (useConversation.getState().phase !== 'clarifying') return
+  if (turnOrigin === 'text') return
+  await beginListening()
+}
+
+/** Carries out the chosen channel and records the draft. */
+export async function dispatchChannel(choice: ChannelChoice): Promise<void> {
+  const store = state()
+  const extraction = store.extraction
+  store.setPendingChoice(false)
+  if (!extraction) return
+
+  const draft = draftFromExtraction(extraction, store.transcript)
+  if (draft && !store.draft) {
+    const complaint = useComplaints.getState().createAwaitingApproval(draft)
+    store.setDraft(draft, complaint.id)
+  }
+
+  const research = store.research
+  const d = dict()
+
+  if (choice === 'mail' || choice === 'both') {
+    const to = research?.email ?? ''
+    const subject = draft ? `${draft.problem} — ${draft.location}` : d.tts.checking
+    const body = draft?.description ?? ''
+    const href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    logLine(`MAIL: to=${to || 'unaddressed'}`)
+    try {
+      window.location.href = href
+    } catch {
+      logLine('MAIL: could not open the composer')
+    }
+  }
+
+  if (choice === 'portal' || choice === 'both') {
+    const url = research?.portalUrl
+    if (url) {
+      logLine(`PORTAL: ${url}`)
+      try {
+        await Browser.open({ url, presentationStyle: 'popover' })
+      } catch {
+        logLine('PORTAL: could not open the browser')
+      }
+    } else {
+      logLine('PORTAL: no official page found')
+    }
+  }
+
+  store.setPhase('ready')
+  store.addTurn('assistant', d.tts.readyToSend)
 }
 
 /** Speaks a clarifying question, then reopens the microphone hands-free. */

@@ -75,6 +75,8 @@ export interface AsrHandlers {
   onInterim?: (text: string) => void
   onFinal?: (text: string) => void
   onError?: (code: AsrErrorCode, raw?: string) => void
+  /** 0..1 microphone level, when the platform provides one. */
+  onLevel?: (level: number) => void
   onEnd?: (reason: 'user' | 'silence' | 'error') => void
 }
 

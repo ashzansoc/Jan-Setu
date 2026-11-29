@@ -140,7 +140,7 @@ export function WelcomeScreen() {
               className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-black/5"
               style={{ color: C.onSurface }}
             >
-              <IconArrowLeft size={22} stroke={2.2} />
+              <IconArrowLeft size={22} stroke={2} />
             </button>
             <h1
               className="truncate text-[18px] font-bold leading-tight tracking-tight"
@@ -156,7 +156,7 @@ export function WelcomeScreen() {
               className="flex min-h-[44px] items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors hover:bg-black/5"
               style={{ background: C.containerLow, color: C.onSurface }}
             >
-              <IconVolume size={18} style={{ color: C.primary }} stroke={2.2} />
+              <IconVolume size={18} style={{ color: C.primary }} stroke={2} />
               <span className="text-[13px] font-semibold">
                 {o.listen}{' '}
                 <span className="font-normal" style={{ color: C.onVariant }}>
@@ -168,7 +168,7 @@ export function WelcomeScreen() {
               className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
               style={{ background: C.primary, color: '#fff' }}
             >
-              <IconUser size={16} stroke={2.2} />
+              <IconUser size={16} stroke={2} />
             </span>
           </div>
         </header>
@@ -194,7 +194,7 @@ export function WelcomeScreen() {
                 className="flex min-h-[48px] items-center gap-1.5 rounded-full px-3 py-1.5 transition-transform active:scale-95"
                 style={{ background: C.containerHigh, color: C.onSurface }}
               >
-                <IconVolume size={20} style={{ color: C.primary }} stroke={2.2} />
+                <IconVolume size={20} style={{ color: C.primary }} stroke={2} />
                 <span className="text-[13px] font-bold" style={{ color: C.primary }}>
                   {o.listen}{' '}
                   <span className="font-normal" style={{ color: C.onVariant }}>
@@ -390,7 +390,7 @@ function StepSpeak({
                     )}
                     style={{ background: node.bg, color: node.fg }}
                   >
-                    <node.icon size={node.round ? 22 : 24} stroke={2.2} />
+                    <node.icon size={node.round ? 22 : 24} stroke={2} />
                   </span>
                 </div>
                 <span className="mt-2 text-[11px] font-bold leading-tight" style={{ color: C.onSurface }}>
@@ -413,7 +413,7 @@ function StepSpeak({
             className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg"
             style={{ background: C.secondaryFixed, color: '#002117' }}
           >
-            <IconShieldCheck size={22} stroke={2.2} />
+            <IconShieldCheck size={22} stroke={2} />
           </span>
           <div className="flex min-w-0 flex-col">
             <p className="truncate text-[11px] font-bold" style={{ color: C.onSurface }}>
@@ -442,7 +442,7 @@ function StepSpeak({
               style={i === 0 ? { background: '#fff', color: C.primary } : { color: C.onVariant }}
             >
               <span className="flex items-center gap-1 text-[11px] font-bold">
-                <p.icon size={14} stroke={2.2} />
+                <p.icon size={14} stroke={2} />
                 {i + 1}. {p.label}
               </span>
               <span className="text-[10px] leading-tight" style={{ color: C.onVariant }}>
@@ -460,7 +460,7 @@ function StepSpeak({
             className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl shadow-sm"
             style={{ background: C.primaryFixed, color: C.onPrimaryFixed }}
           >
-            <IconMicrophone size={26} stroke={2.2} />
+            <IconMicrophone size={26} stroke={2} />
           </span>
           <div className="flex flex-col">
             <h2 className="text-[18px] font-bold leading-snug" style={{ color: C.onSurface }}>
@@ -476,7 +476,7 @@ function StepSpeak({
         <div className="mt-1 flex flex-col gap-2 rounded-xl p-2" style={{ background: C.containerLow }}>
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1 text-[11px] font-bold" style={{ color: C.onSurface }}>
-              <IconPlayerPlay size={16} style={{ color: C.primary }} stroke={2.2} />
+              <IconPlayerPlay size={16} style={{ color: C.primary }} stroke={2} />
               {o.demoLabel}
             </span>
             <span
@@ -534,7 +534,7 @@ function StepSpeak({
       {/* Language grid */}
       <section className="flex flex-col gap-2 rounded-xl p-4 shadow-md" style={{ background: '#fff' }}>
         <div className="flex items-center gap-2">
-          <IconLanguage size={22} style={{ color: C.primary }} stroke={2.2} />
+          <IconLanguage size={22} style={{ color: C.primary }} stroke={2} />
           <div className="flex flex-col">
             <h3 className="text-[18px] font-bold" style={{ color: C.onSurface }}>
               {o.languageTitle}
@@ -576,7 +576,7 @@ function StepSpeak({
           })}
         </div>
         <div className="flex items-center gap-2 pt-2 text-[12px]" style={{ color: C.onVariant }}>
-          <IconShieldCheck size={16} style={{ color: C.secondary }} stroke={2.2} />
+          <IconShieldCheck size={16} style={{ color: C.secondary }} stroke={2} />
           <span>{o.trustNote}</span>
         </div>
       </section>
@@ -638,7 +638,7 @@ function StepVoice({
               color: micState === 'blocked' ? '#93000A' : C.onPrimaryFixed,
             }}
           >
-            <IconMicrophone size={20} stroke={2.2} />
+            <IconMicrophone size={20} stroke={2} />
           </span>
           <div className="flex flex-col">
             <span className="text-[13px] font-semibold" style={{ color: C.onSurface }}>
@@ -711,7 +711,7 @@ function StepVoice({
             className="flex h-10 w-10 items-center justify-center rounded-2xl"
             style={{ background: C.primaryFixed, color: C.onPrimaryFixed }}
           >
-            <IconVolume size={20} stroke={2.2} />
+            <IconVolume size={20} stroke={2} />
           </span>
           <div className="flex flex-col">
             <span className="text-[13px] font-semibold" style={{ color: C.onSurface }}>
@@ -836,7 +836,7 @@ function StepConfirm({
             className="flex items-center gap-2 text-[13px] font-semibold"
             style={{ color: C.onSurface }}
           >
-            <IconLanguage size={16} style={{ color: C.primary }} stroke={2.2} />
+            <IconLanguage size={16} style={{ color: C.primary }} stroke={2} />
             {o.summaryLanguage}
           </span>
           <span className="text-[13px] font-bold" style={{ color: C.primary }}>
@@ -851,7 +851,7 @@ function StepConfirm({
             className="flex items-center gap-2 text-[13px] font-semibold"
             style={{ color: C.onSurface }}
           >
-            <IconMicrophone size={16} style={{ color: C.primary }} stroke={2.2} />
+            <IconMicrophone size={16} style={{ color: C.primary }} stroke={2} />
             {o.summaryVoice}
           </span>
           <span

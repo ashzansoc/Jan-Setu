@@ -50,7 +50,7 @@ export function SortFilterSheet({
                 selected ? 'border-orange/35 bg-[#FFF3EA]' : 'border-line bg-white',
               )}
             >
-              <span className="flex-1 text-[0.90625rem] font-medium text-ink">{option.label}</span>
+              <span className="flex-1 text-[0.9375rem] font-medium text-ink">{option.label}</span>
               {selected && (
                 <span className="flex size-6 items-center justify-center rounded-full bg-orange text-white">
                   <IconCheck size={14} stroke={3} />
@@ -62,8 +62,8 @@ export function SortFilterSheet({
 
         <label className="mt-1 flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-3.5 py-3">
           <span className="min-w-0">
-            <span className="block text-[0.90625rem] font-medium text-ink">{d.sheets.hideDemo}</span>
-            <span className="block text-[0.71875rem] text-muted">{demoCount}</span>
+            <span className="block text-[0.9375rem] font-medium text-ink">{d.sheets.hideDemo}</span>
+            <span className="block text-[0.75rem] text-muted">{demoCount}</span>
           </span>
           <input
             type="checkbox"

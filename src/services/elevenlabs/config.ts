@@ -24,6 +24,21 @@ export interface VoiceConfig {
  */
 export { API_BASE }
 
+/**
+ * Direct mode: the key ships in the app, so the capability descriptor comes
+ * from the build environment instead of a server round-trip.
+ */
+const ENV_KEY = import.meta.env.VITE_ELEVENLABS_API_KEY?.trim() ?? ''
+const ENV_CONFIG: VoiceConfig | null = ENV_KEY
+  ? {
+      configured: true,
+      provider: 'elevenlabs',
+      voiceId: import.meta.env.VITE_ELEVENLABS_VOICE_ID?.trim() || 'P1bg08DkjqiVEzOn76yG',
+      ttsModel: import.meta.env.VITE_ELEVENLABS_TTS_MODEL_ID?.trim() || 'eleven_v4_turbo',
+      sttModel: import.meta.env.VITE_ELEVENLABS_STT_MODEL_ID?.trim() || 'scribe_v1',
+    }
+  : null
+
 const FALLBACK: VoiceConfig = {
   configured: false,
   provider: 'webspeech',
@@ -45,6 +60,11 @@ export async function loadVoiceConfig(): Promise<VoiceConfig> {
   if (inflight) return inflight
 
   inflight = (async () => {
+    if (!API_BASE && ENV_CONFIG) {
+      cached = ENV_CONFIG
+      console.info(`[jansetu voice] ElevenLabs active from build config (voice ${ENV_CONFIG.voiceId}).`)
+      return cached
+    }
     try {
       const response = await fetch(`${API_BASE}/api/voice/config`, { headers: { accept: 'application/json' } })
       if (!response.ok) {

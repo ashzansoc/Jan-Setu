@@ -5,12 +5,8 @@
  * so text is chunked at sentence boundaries and spoken in sequence.
  */
 
-import {
-  speakWithElevenLabs,
-  cancelElevenLabsSpeech,
-  isElevenLabsActive,
-} from '@/services/elevenlabs'
-import { useSpeakingLevel } from '@/state/conversation'
+import { cancelElevenLabsSpeech } from '@/services/elevenlabs'
+import { cancelSarvamSpeech, isSarvamActive, speakWithSarvam } from '@/services/sarvam/tts'
 
 export function isTtsSupported(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window
@@ -102,6 +98,8 @@ let activeToken = 0
 
 export function cancelSpeech(): void {
   cancelElevenLabsSpeech()
+  cancelSarvamSpeech()
+  cancelElevenLabsSpeech()
   if (!isTtsSupported()) return
   activeToken += 1
   window.speechSynthesis.cancel()
@@ -109,32 +107,27 @@ export function cancelSpeech(): void {
 
 /** Resolves when speaking finishes or is cancelled. Never rejects. */
 export async function speak(text: string, options: SpeakOptions): Promise<void> {
-  // Once ElevenLabs is configured it is the only voice the user should hear.
-  // Falling back would switch speakers mid-app, so a failure ends the turn
-  // rather than changing the selected voice.
-  if (isElevenLabsActive()) {
-    const handled = await speakWithElevenLabs(text, {
+  // Sarvam is the primary voice; ElevenLabs stays as a fallback for builds that
+  // still carry a key. Falling back would switch speakers mid-app, so a failure
+  // ends the turn rather than changing the selected voice.
+  if (isSarvamActive()) {
+    const handled = await speakWithSarvam(text, {
       lang: options.lang,
       rate: options.rate,
       onStart: options.onStart,
       onEnd: options.onEnd,
-      onLevel: (level) => {
-        useSpeakingLevel.getState().setLevel(level)
-        options.onLevel?.(level)
-      },
+      onLevel: options.onLevel,
     })
-    useSpeakingLevel.getState().setLevel(0)
     if (handled) {
-      console.info('[jansetu voice] spoke via ElevenLabs')
+      console.info('[jansetu voice] spoke via Sarvam')
       return
     }
-    console.warn('[jansetu voice] ElevenLabs playback failed — no audio played')
+    console.warn('[jansetu voice] Sarvam playback failed — no audio played')
     options.onStart?.()
     options.onEnd?.()
     return
   }
 
-  console.info('[jansetu voice] ElevenLabs not configured — using Web Speech')
   if (!isTtsSupported()) {
     options.onStart?.()
     options.onEnd?.()

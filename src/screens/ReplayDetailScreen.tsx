@@ -15,6 +15,7 @@ import {
   IconMessage2,
   IconPencil,
   IconPhoneCall,
+  IconPlayerPlay,
   IconRotateClockwise,
   IconSend,
   IconShare,
@@ -33,38 +34,40 @@ import { cancelSpeech, speak } from '@/lib/voice/tts'
 import { cn } from '@/lib/cn'
 
 /** Per-step colour, taken from the design. */
+/* One hue per phase of the journey: warm through intake, indigo through
+   generation and consent, green once the department is engaged. */
 const STEP_COLOR: Record<TimelineStep, string> = {
-  request: '#E85D30',
-  understanding: '#E55B32',
-  location: '#E5395A',
-  department: '#D81B60',
-  generation: '#3949AB',
-  consent: '#283593',
-  submission: '#3F51B5',
-  acknowledgement: '#00897B',
-  in_progress: '#00897B',
-  resolution: '#16A477',
-  reopened: '#E5395A',
-  amendment: '#D81B60',
-  assisted_filing: '#B57314',
-  user_confirmed: '#16A477',
+  request: 'var(--color-orange)',
+  understanding: 'var(--color-orange)',
+  location: 'var(--color-coral)',
+  department: 'var(--color-coral)',
+  generation: 'var(--color-indigo)',
+  consent: 'var(--color-indigo)',
+  submission: 'var(--color-indigo)',
+  acknowledgement: 'var(--color-success)',
+  in_progress: 'var(--color-success)',
+  resolution: 'var(--color-success)',
+  reopened: 'var(--color-coral)',
+  amendment: 'var(--color-coral)',
+  assisted_filing: 'var(--color-warn)',
+  user_confirmed: 'var(--color-success)',
 }
 
 const LINE_COLOR: Record<TimelineStep, string> = {
-  request: '#E87A5D',
-  understanding: '#D86868',
-  location: '#BD5D7E',
-  department: '#86599B',
-  generation: '#4E56B4',
-  consent: '#4A4EA7',
-  submission: '#2D7398',
-  acknowledgement: '#2E9C83',
-  in_progress: '#2E9C83',
-  resolution: '#2E9C83',
-  reopened: '#BD5D7E',
-  amendment: '#86599B',
-  assisted_filing: '#C9A227',
-  user_confirmed: '#2E9C83',
+  request: 'var(--color-peach-deep)',
+  understanding: 'var(--color-peach-deep)',
+  location: 'var(--color-peach-deep)',
+  department: 'var(--color-peach-deep)',
+  generation: 'var(--color-indigo-wash)',
+  consent: 'var(--color-indigo-wash)',
+  submission: 'var(--color-indigo-wash)',
+  acknowledgement: 'var(--color-success-wash)',
+  in_progress: 'var(--color-success-wash)',
+  resolution: 'var(--color-success-wash)',
+  reopened: 'var(--color-peach-deep)',
+  amendment: 'var(--color-peach-deep)',
+  assisted_filing: 'var(--color-warn-wash)',
+  user_confirmed: 'var(--color-success-wash)',
 }
 
 /** The next step each status is still waiting on. */
@@ -338,31 +341,31 @@ export function ReplayDetailScreen() {
   }
 
   const badgeTone: Record<'green' | 'blue' | 'indigo' | 'gray', string> = {
-    green: 'bg-[#E6F8F0] text-[#0E8345]',
-    blue: 'bg-[#E8F0FE] text-[#1D4ED8]',
-    indigo: 'bg-[#EEF0FB] text-[#3B49DF]',
-    gray: 'bg-[#F1EDE7] text-[#6E675E]',
+    green: 'bg-success-wash text-success',
+    blue: 'bg-info-wash text-info',
+    indigo: 'bg-indigo-wash text-indigo',
+    gray: 'bg-canvas-deep text-ink-mute',
   }
 
   return (
     <div className="app-bloom min-h-svh">
       <div className="mx-auto w-full max-w-[560px] pb-[calc(112px+env(safe-area-inset-bottom))]">
         {/* Header */}
-        <header className="safe-x sticky top-0 z-30 flex items-center justify-between gap-2 bg-ivory/85 pb-3 pt-[max(14px,env(safe-area-inset-top))] backdrop-blur-md">
+        <header className="safe-x sticky top-0 z-30 flex items-center justify-between gap-2 bg-canvas/90 pb-3 pt-[max(14px,env(safe-area-inset-top))] backdrop-blur-md">
           <button
             type="button"
             onClick={() => navigate(-1)}
             aria-label={d.actions.back}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-[#2B2B33] shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-transform active:scale-95"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-chip transition-transform duration-150 active:scale-95"
           >
-            <IconArrowLeft size={20} stroke={2.2} />
+            <IconArrowLeft size={20} stroke={2} />
           </button>
 
           <div className="min-w-0 flex-1 text-center">
-            <p className="deva text-[0.6875rem] font-semibold leading-tight tracking-wide text-[#E65100]">
+            <p className="deva text-[0.6875rem] font-semibold leading-tight tracking-wide text-orange">
               {d.replay.eyebrow}
             </p>
-            <h1 className="truncate text-[1.25rem] font-bold leading-tight tracking-tight text-ink">
+            <h1 className="truncate text-[1.375rem] font-bold leading-tight text-ink">
               {d.replay.title}
             </h1>
           </div>
@@ -371,7 +374,7 @@ export function ReplayDetailScreen() {
             type="button"
             onClick={() => void share()}
             aria-label={d.replay.share}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-[#2B2B33] shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-transform active:scale-95"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-chip transition-transform duration-150 active:scale-95"
           >
             <IconShare size={19} stroke={2} />
           </button>
@@ -396,7 +399,7 @@ export function ReplayDetailScreen() {
             stepCount={segments.length}
           />
 
-          <p className="mb-6 mt-4 text-center text-[0.75rem] font-medium text-[#8A8580]">
+          <p className="mb-7 mt-4.5 text-center text-[0.75rem] font-medium leading-relaxed text-muted">
             {d.replay.helper}
           </p>
 
@@ -411,7 +414,7 @@ export function ReplayDetailScreen() {
               const StepIcon = STEP_ICON[segment.step]
 
               return (
-                <div key={`${segment.step}-${segment.at}-${stepIndex}`} className="relative flex items-start gap-3.5 pb-4">
+                <div key={`${segment.step}-${segment.at}-${stepIndex}`} className="relative flex items-start gap-3.5 pb-4.5">
                   {!isLast && (
                     <span
                       className="absolute bottom-[-16px] left-[19px] top-6 w-[2px]"
@@ -422,16 +425,17 @@ export function ReplayDetailScreen() {
 
                   <span
                     className={cn(
-                      'relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full text-white shadow-md',
-                      isActive && 'ring-4',
+                      'relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full text-white',
                     )}
                     style={{
                       background: color,
-                      ...(isActive ? { boxShadow: `0 0 0 4px ${color}26, 0 6px 14px -6px ${color}80` } : {}),
+                      ...(isActive
+                        ? { boxShadow: `0 0 0 4px color-mix(in srgb, ${color} 22%, transparent)` }
+                        : {}),
                     }}
                     aria-hidden
                   >
-                    <StepIcon size={19} strokeWidth={2.1} aria-hidden />
+                    <StepIcon size={19} strokeWidth={2} aria-hidden />
                   </span>
 
                   <motion.article
@@ -449,25 +453,23 @@ export function ReplayDetailScreen() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(stepIndex, 8) * 0.04, duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                     className={cn(
-                      'min-w-0 flex-1 cursor-pointer rounded-2xl bg-white p-4 transition-shadow',
-                      isActive
-                        ? 'border-2 shadow-md'
-                        : 'border border-[#F0EBE4] shadow-[0_1px_2px_rgba(23,23,29,0.04)]',
+                      'min-w-0 flex-1 cursor-pointer rounded-card bg-surface p-4 transition-shadow duration-200',
+                      isActive ? 'shadow-card' : 'border border-line',
                     )}
-                    style={isActive ? { borderColor: '#283593' } : undefined}
+                    style={isActive ? { borderColor: color } : undefined}
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2">
                       <h3 className="min-w-0 truncate text-[0.875rem] font-bold text-ink">
                         {stepIndex + 1} · {d.replay.steps[segment.step]}
                       </h3>
                       {playing && isActive ? (
-                        <span className="shrink-0 rounded-full bg-[#1A237E] px-2.5 py-0.5 text-[0.6875rem] font-bold text-white">
+                        <span className="shrink-0 rounded-chip bg-indigo px-2.5 py-1 text-[0.6875rem] font-bold text-white">
                           {d.replay.nowPlaying}
                         </span>
                       ) : (
                         <span
                           className={cn(
-                            'shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold',
+                            'shrink-0 rounded-chip px-2.5 py-1 text-[0.6875rem] font-semibold',
                             badgeTone[badge.tone],
                           )}
                         >
@@ -478,11 +480,11 @@ export function ReplayDetailScreen() {
 
                     {segment.step === 'request' ? (
                       <>
-                        <p className={cn('mb-2.5 text-[0.78125rem] italic leading-relaxed text-[#5C5852]', lang === 'hi' && 'deva not-italic')}>
+                        <p className={cn('mb-2.5 text-[0.8125rem] italic leading-relaxed text-ink-mute', lang === 'hi' && 'deva not-italic')}>
                           “{facts[0]?.value.replace(/^“|”$/g, '') ?? complaint.transcript}”
                         </p>
-                        <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-[#E65100]">
-                          <span className="text-[0.625rem]">▶</span>
+                        <span className="inline-flex items-center gap-1.5 text-[0.75rem] font-semibold text-orange-deep">
+                          <IconPlayerPlay size={10} fill="currentColor" stroke={0} aria-hidden />
                           {d.replay.playOriginal}
                         </span>
                       </>
@@ -492,7 +494,7 @@ export function ReplayDetailScreen() {
                           <span
                             key={fact.label + fact.value}
                             className={cn(
-                              'rounded-lg border border-[#E7E2DA] bg-[#FBF9F6] px-2.5 py-1 text-[0.75rem] font-medium text-[#4A463F]',
+                              'rounded-[10px] border border-line bg-surface-sunk px-2.5 py-1.5 text-[0.75rem] font-medium text-ink-soft',
                               lang === 'hi' && 'deva',
                             )}
                           >
@@ -501,7 +503,7 @@ export function ReplayDetailScreen() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-[0.75rem] leading-relaxed text-[#6E6A64]">
+                      <p className="text-[0.75rem] leading-relaxed text-muted">
                         {formatClock(segment.at, lang)}
                       </p>
                     )}
@@ -513,32 +515,32 @@ export function ReplayDetailScreen() {
             {pendingStep && (
               <div className="relative flex items-start gap-3.5">
                 <span
-                  className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[#B9B3AB] bg-[#FFF9F3] text-[#B9B3AB]"
+                  className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-line-strong bg-canvas text-faint"
                   aria-hidden
                 >
-                  <IconFlag size={19} strokeWidth={2.1} aria-hidden />
+                  <IconFlag size={19} strokeWidth={2} aria-hidden />
                 </span>
-                <article className="min-w-0 flex-1 rounded-2xl border border-dashed border-[#D8D2CA] bg-white/70 p-4">
+                <article className="min-w-0 flex-1 rounded-card border border-dashed border-line-strong bg-surface/70 p-4">
                   <div className="mb-1 flex items-center justify-between gap-2">
-                    <h3 className="min-w-0 truncate text-[0.875rem] font-bold text-[#8A8580]">
+                    <h3 className="min-w-0 truncate text-[0.875rem] font-bold text-muted">
                       {segments.length + 1} · {d.replay.steps[pendingStep]}
                     </h3>
-                    <span className="shrink-0 rounded-full bg-[#F1EDE7] px-2.5 py-0.5 text-[0.6875rem] font-medium text-[#6E675E]">
+                    <span className="shrink-0 rounded-chip bg-canvas-deep px-2.5 py-1 text-[0.6875rem] font-medium text-ink-mute">
                       {d.replay.waiting}
                     </span>
                   </div>
-                  <p className="text-[0.75rem] leading-relaxed text-[#8A8580]">{d.replay.waitingNote}</p>
+                  <p className="text-[0.75rem] leading-relaxed text-muted">{d.replay.waitingNote}</p>
                 </article>
               </div>
             )}
           </section>
 
           {/* Actions */}
-          <section className="mb-2 mt-8 grid grid-cols-2 gap-3.5">
+          <section className="mb-2 mt-8 grid grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => setReceiptOpen(true)}
-              className="flex items-center justify-center gap-2 rounded-2xl bg-[#1C1C24] px-4 py-3.5 text-[0.875rem] font-semibold text-white shadow-md transition-transform active:scale-95"
+              className="flex h-[52px] items-center justify-center gap-2 rounded-btn bg-ink px-4 text-[0.875rem] font-semibold text-white transition-transform duration-150 active:scale-95"
             >
               <IconFileText size={16} stroke={2} />
               {d.replay.receipt}
@@ -546,9 +548,9 @@ export function ReplayDetailScreen() {
             <button
               type="button"
               onClick={() => void share()}
-              className="flex items-center justify-center gap-2 rounded-2xl border border-[#E7E2DA] bg-white px-4 py-3.5 text-[0.875rem] font-semibold text-[#2B2B33] shadow-sm transition-transform active:scale-95"
+              className="flex h-[52px] items-center justify-center gap-2 rounded-btn border border-line-strong bg-surface px-4 text-[0.875rem] font-semibold text-ink transition-transform duration-150 active:scale-95"
             >
-              <svg viewBox="0 0 24 24" className="size-4 fill-[#25D366]" aria-hidden>
+              <svg viewBox="0 0 24 24" className="size-4 fill-success" aria-hidden>
                 <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z" />
               </svg>
               {shareNote ?? d.replay.share}
@@ -556,7 +558,7 @@ export function ReplayDetailScreen() {
           </section>
 
           {(complaint.isDemo || complaint.verification.mode === 'sandbox') && (
-            <p className="mt-3 rounded-xl bg-[#FFF6EE] px-3 py-2 text-[0.6875rem] leading-relaxed text-[#8A5A2B]">
+            <p className="mt-3.5 rounded-btn bg-surface-sunk px-3.5 py-2.5 text-[0.6875rem] leading-relaxed text-ink-mute">
               {d.replay.demoBanner}
             </p>
           )}
@@ -576,14 +578,14 @@ export function ReplayDetailScreen() {
                 onClick={() => void copyReference()}
                 className="flex h-12 items-center justify-center gap-2 rounded-btn bg-ink text-[0.875rem] font-semibold text-white"
               >
-                {copied ? <IconCheck size={16} stroke={3} /> : <IconCopy size={16} stroke={2.3} />}
+                {copied ? <IconCheck size={16} stroke={3} /> : <IconCopy size={16} stroke={2} />}
                 {copied ? d.detail.copied : d.detail.copyRef}
               </button>
             )}
             <Link
               to={`/complaints/${complaint.id}`}
               onClick={() => setReceiptOpen(false)}
-              className="flex h-12 items-center justify-center rounded-btn border border-[#E7E2DA] bg-white text-[0.875rem] font-semibold text-ink"
+              className="flex h-12 items-center justify-center rounded-btn border border-line-strong bg-surface text-[0.875rem] font-semibold text-ink"
             >
               {d.detail.title}
             </Link>
@@ -591,8 +593,8 @@ export function ReplayDetailScreen() {
         }
       >
         <div className="space-y-2.5 pb-1">
-          <div className="rounded-2xl bg-white px-4 py-3">
-            <p className="text-[0.65625rem] font-bold uppercase tracking-[0.14em] text-muted">
+          <div className="rounded-card bg-surface px-4 py-3.5 shadow-chip">
+            <p className="eyebrow">
               {d.preview.reference}
             </p>
             <p className="mt-1 text-[1.125rem] font-bold tabular text-ink">
@@ -605,8 +607,8 @@ export function ReplayDetailScreen() {
               <p className="mt-0.5 text-[0.75rem] text-muted">{formatClock(complaint.submittedAt, lang)}</p>
             )}
           </div>
-          <div className="rounded-2xl bg-[#FFF6EE] px-4 py-3">
-            <p className="text-[0.75rem] leading-relaxed text-[#7A5433]">
+          <div className="rounded-btn bg-surface-sunk px-4 py-3.5">
+            <p className="text-[0.75rem] leading-relaxed text-ink-mute">
               {complaint.verification.mode === 'live'
                 ? d.complaints.verifiedOn(
                     complaint.verification.source,

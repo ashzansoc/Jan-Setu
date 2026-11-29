@@ -11,18 +11,18 @@ const ORDER: { key: FilterKey; value: keyof Counts; label: 'inProgress' | 'needs
 ]
 
 const SKINS: Record<FilterKey, { card: string; number: string; label: string }> = {
-  active: { card: 'bg-ink text-white', number: 'text-white', label: 'text-white/75' },
+  active: { card: 'bg-ink text-white', number: 'text-white', label: 'text-white/80' },
   approval: {
-    card: 'bg-[#FFEFE3] border border-[#FFDCC6]',
-    number: 'text-orange',
-    label: 'text-[#7A4A2A]',
+    card: 'bg-orange-wash border border-orange/25',
+    number: 'text-orange-deep',
+    label: 'text-orange-deep/85',
   },
   resolved: {
-    card: 'bg-white border border-line',
+    card: 'bg-surface border border-line',
     number: 'text-success',
     label: 'text-muted',
   },
-  all: { card: 'bg-white border border-line', number: 'text-ink', label: 'text-muted' },
+  all: { card: 'bg-surface border border-line', number: 'text-ink', label: 'text-muted' },
 }
 
 /**
@@ -58,18 +58,19 @@ export function SummaryCards({
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.05, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'relative flex aspect-[1/0.92] flex-col justify-between rounded-[18px] px-3 py-2.5 text-left transition-transform active:scale-[0.98]',
+              'relative flex min-h-[76px] flex-col justify-between rounded-card px-3 py-2.5 text-left',
+              'transition-transform duration-150 active:scale-[0.98]',
               skin.card,
-              selected && 'ring-2 ring-orange/60 ring-offset-2 ring-offset-ivory',
+              selected && 'ring-2 ring-orange/60 ring-offset-2 ring-offset-canvas',
             )}
           >
             <span
               data-testid={`summary-${item.key}-value`}
-              className={cn('text-[1.6875rem] font-bold leading-none tabular', skin.number)}
+              className={cn('text-[1.75rem] font-bold leading-none tabular', skin.number)}
             >
               {value}
             </span>
-            <span className={cn('text-[0.71875rem] font-medium leading-[1.25]', skin.label)}>
+            <span className={cn('text-[0.75rem] font-medium leading-[1.25]', skin.label)}>
               {d.complaints.summary[item.label]}
             </span>
           </motion.button>

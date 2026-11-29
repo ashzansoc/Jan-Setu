@@ -15,13 +15,13 @@ const CATEGORY_ICON: Record<Category, typeof IconTrash> = {
 }
 
 const CATEGORY_TONE: Record<Category, string> = {
-  sanitation: 'bg-[#E3F6EE] text-[#0E8A62]',
-  streetlight: 'bg-[#FFF3D9] text-[#B57314]',
-  water: 'bg-[#E5EDFF] text-[#2F5BC4]',
-  road: 'bg-[#F0EEE9] text-[#6B6459]',
-  drainage: 'bg-[#ECEBFB] text-[#4A46B8]',
-  electricity: 'bg-[#FFF4D9] text-[#B57314]',
-  other: 'bg-[#EFEDF6] text-[#5B5670]',
+  sanitation: 'bg-success-wash text-success',
+  streetlight: 'bg-warn-wash text-warn',
+  water: 'bg-info-wash text-info',
+  road: 'bg-canvas-deep text-ink-mute',
+  drainage: 'bg-indigo-wash text-indigo',
+  electricity: 'bg-warn-wash text-warn',
+  other: 'bg-canvas-deep text-ink-mute',
 }
 
 export function CategoryIcon({
@@ -40,24 +40,25 @@ export function CategoryIcon({
       style={{ width: size, height: size }}
       aria-hidden
     >
-      <Icon size={Math.round(size * 0.47)} stroke={2.1} />
+      <Icon size={Math.round(size * 0.47)} stroke={2} />
     </span>
   )
 }
 
+/* Status colour is never the only signal — every badge also carries its label. */
 const STATUS_TONE: Record<ComplaintStatus, string> = {
-  draft: 'bg-[#FFF0E4] text-[#B4501C]',
-  awaiting_approval: 'bg-[#FFF0E4] text-[#B4501C]',
-  approved: 'bg-[#ECEBFB] text-indigo',
-  submitted: 'bg-[#FDECEE] text-[#C0394A]',
-  acknowledged: 'bg-[#ECEBFB] text-indigo',
-  in_progress: 'bg-[#E9E9FB] text-[#3B3BA6]',
-  resolved: 'bg-[#E4F7EE] text-[#0E8A62]',
-  assisted_filing: 'bg-[#FFF4D9] text-[#9A6A10]',
-  user_confirmed_submission: 'bg-[#E4F7EE] text-[#0E8A62]',
-  reopened: 'bg-[#FDECEE] text-[#C0394A]',
-  rejected: 'bg-[#F1EDE7] text-[#7C756C]',
-  failed: 'bg-[#FDECEA] text-[#A63A2C]',
+  draft: 'bg-orange-wash text-orange-deep',
+  awaiting_approval: 'bg-orange-wash text-orange-deep',
+  approved: 'bg-indigo-wash text-indigo',
+  submitted: 'bg-danger-wash text-danger',
+  acknowledged: 'bg-indigo-wash text-indigo',
+  in_progress: 'bg-indigo-wash text-indigo',
+  resolved: 'bg-success-wash text-success',
+  assisted_filing: 'bg-warn-wash text-warn',
+  user_confirmed_submission: 'bg-success-wash text-success',
+  reopened: 'bg-danger-wash text-danger',
+  rejected: 'bg-canvas-deep text-ink-mute',
+  failed: 'bg-danger-wash text-danger',
 }
 
 export function StatusBadge({
@@ -71,7 +72,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        'shrink-0 whitespace-nowrap rounded-full px-2.5 py-[3px] text-[0.65625rem] font-bold',
+        'shrink-0 whitespace-nowrap rounded-chip px-2.5 py-[3px] text-[0.6875rem] font-bold',
         STATUS_TONE[status],
         className,
       )}
@@ -92,9 +93,7 @@ export function SectionHeader({
 }) {
   return (
     <div className={cn('safe-x mb-2.5 flex items-center justify-between gap-3', className)}>
-      <h2 className="text-[0.6875rem] font-bold uppercase leading-tight tracking-[0.15em] text-muted">
-        {children}
-      </h2>
+      <h2 className="eyebrow">{children}</h2>
       {action}
     </div>
   )
@@ -111,13 +110,13 @@ export function MetaLine({
   className?: string
 }) {
   return (
-    <p className={cn('flex items-center gap-1.5 text-[0.78125rem] leading-snug text-muted', className)}>
-      <span className="shrink-0 text-muted/80">{icon}</span>
+    <p className={cn('flex items-center gap-1.5 text-[0.8125rem] leading-snug text-muted', className)}>
+      <span className="shrink-0 text-faint">{icon}</span>
       <span className="truncate">{children}</span>
     </p>
   )
 }
 
 export function Divider({ className }: { className?: string }) {
-  return <div className={cn('h-px w-full bg-line/80', className)} aria-hidden />
+  return <div className={cn('h-px w-full bg-line', className)} aria-hidden />
 }

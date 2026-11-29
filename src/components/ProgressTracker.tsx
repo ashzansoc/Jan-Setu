@@ -4,11 +4,13 @@ import { STAGE_ORDER } from '@/lib/complaints/types'
 import { useDict } from '@/lib/i18n'
 import { cn } from '@/lib/cn'
 
+/* The current stage's label is drawn in its accent, so each one has to carry
+   4.5:1 on white — the bright tints are for fills, not text. */
 const ACCENT: Record<Stage, string> = {
-  prepared: '#FF762F',
-  submitted: '#E24B5C',
-  acknowledged: '#34349B',
-  resolved: '#16A477',
+  prepared: 'var(--color-orange)',
+  submitted: 'var(--color-danger)',
+  acknowledged: 'var(--color-indigo)',
+  resolved: 'var(--color-success)',
 }
 
 /**
@@ -48,7 +50,7 @@ export function ProgressTracker({
                     background:
                       index <= currentIndex
                         ? `linear-gradient(90deg, ${ACCENT[STAGE_ORDER[index - 1]]} 0%, ${accent} 100%)`
-                        : '#E7E1DA',
+                        : 'var(--color-line-strong)',
                   }}
                   aria-hidden
                 />
@@ -61,20 +63,20 @@ export function ProgressTracker({
                 style={{
                   width: nodeSize,
                   height: nodeSize,
-                  background: done ? accent : '#FFFFFF',
-                  borderColor: done ? accent : '#E3DDD6',
+                  background: done ? accent : 'var(--color-surface)',
+                  borderColor: done ? accent : 'var(--color-line-strong)',
                   boxShadow: isCurrent ? `0 0 0 4px ${accent}1F` : undefined,
                 }}
                 aria-hidden
               >
                 {done && <IconCheck size={size === 'sm' ? 12 : 15} stroke={3.4} className="text-white animate-pop" />}
-                {!done && <span className="size-[5px] rounded-full bg-[#D9D2C9]" />}
+                {!done && <span className="size-[5px] rounded-full bg-line-strong" />}
               </span>
               <span
                 className={cn(
                   'mt-2 text-center leading-tight',
-                  size === 'sm' ? 'text-[0.625rem]' : 'text-[0.71875rem]',
-                  isCurrent ? 'font-bold' : done ? 'font-semibold text-ink/70' : 'font-medium text-muted',
+                  size === 'sm' ? 'text-[0.6875rem]' : 'text-[0.75rem]',
+                  isCurrent ? 'font-bold' : done ? 'font-semibold text-ink-soft' : 'font-medium text-muted',
                 )}
                 style={isCurrent ? { color: accent } : undefined}
               >

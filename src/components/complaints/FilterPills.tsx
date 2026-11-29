@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import type { Counts } from '@/state/complaints'
 import type { FilterKey } from './filters'
 import { FILTERS } from './filters'
@@ -22,7 +21,7 @@ export function FilterPills({
 
   return (
     <div
-      className="no-scrollbar flex gap-2 overflow-x-auto px-5 pb-0.5"
+      className="no-scrollbar flex gap-2 overflow-x-auto px-5 pb-1"
       role="tablist"
       aria-label={d.complaints.filterMenu}
     >
@@ -42,18 +41,14 @@ export function FilterPills({
             aria-selected={selected}
             onClick={() => onChange(key)}
             className={cn(
-              'relative h-9 shrink-0 rounded-full px-4 text-[0.8125rem] font-semibold transition-colors duration-200',
-              selected ? 'text-white' : 'border border-line bg-white text-[#5F5B63] hover:bg-[#FFFBF7]',
+              'relative h-11 shrink-0 rounded-chip px-4 text-[0.8125rem] font-semibold',
+              'transition-colors duration-200',
+              selected
+                ? 'bg-orange text-white'
+                : 'border border-line bg-surface text-ink-mute hover:bg-surface-sunk',
             )}
           >
-            {selected && (
-              <motion.span
-                layoutId="filter-pill"
-                className="absolute inset-0 rounded-full bg-orange shadow-[0_4px_10px_-6px_rgba(255,118,47,0.7)]"
-                transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-              />
-            )}
-            <span className="relative whitespace-nowrap">{label}</span>
+            <span className="whitespace-nowrap">{label}</span>
           </button>
         )
       })}

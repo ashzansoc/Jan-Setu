@@ -32,10 +32,20 @@ interface ConversationState {
   missing: MissingField[]
   question: MissingField | null
   asked: MissingField[]
+  /** True once the app has summarised and is waiting for a yes. */
+  pendingConfirm: boolean
+  /** What the research step found about who handles this. */
+  research: import('@/lib/action/research').ResearchResult | null
+  /** True while the app waits for mail / portal / both. */
+  pendingChoice: boolean
   draft: ComplaintDraft | null
   complaintId: string | null
   errorKey: ErrorKey | null
   asrError: AsrErrorCode | null
+  /** Raw reason from the platform, shown under the localised message. */
+  errorDetail: string | null
+  /** Latest routing verdict (conversation vs action, and which channel). */
+  route: import('@/lib/ai/decide').RouteDecision | null
 
   reset: () => void
   setPhase: (phase: Phase) => void
@@ -45,9 +55,13 @@ interface ConversationState {
   setExtraction: (extraction: Extraction, missing: MissingField[]) => void
   setTranscript: (transcript: string) => void
   setQuestion: (question: MissingField | null, asked: MissingField[]) => void
+  setPendingConfirm: (pending: boolean) => void
+  setResearch: (research: import('@/lib/action/research').ResearchResult | null) => void
+  setPendingChoice: (pending: boolean) => void
   setDraft: (draft: ComplaintDraft | null, complaintId: string | null) => void
   updateDraft: (patch: Partial<ComplaintDraft>) => void
-  setError: (key: ErrorKey | null, asrError?: AsrErrorCode | null) => void
+  setError: (key: ErrorKey | null, asrError?: AsrErrorCode | null, detail?: string | null) => void
+  setRoute: (route: import('@/lib/ai/decide').RouteDecision | null) => void
 }
 
 let turnCounter = 0
@@ -61,10 +75,15 @@ export const useConversation = create<ConversationState>((set) => ({
   missing: [],
   question: null,
   asked: [],
+  pendingConfirm: false,
+  research: null,
+  pendingChoice: false,
   draft: null,
   complaintId: null,
   errorKey: null,
   asrError: null,
+  errorDetail: null,
+  route: null,
 
   reset: () =>
     set({
@@ -76,10 +95,15 @@ export const useConversation = create<ConversationState>((set) => ({
       missing: [],
       question: null,
       asked: [],
+      pendingConfirm: false,
+      research: null,
+      pendingChoice: false,
       draft: null,
       complaintId: null,
       errorKey: null,
       asrError: null,
+      errorDetail: null,
+      route: null,
     }),
 
   setPhase: (phase) => set({ phase }),
@@ -101,6 +125,12 @@ export const useConversation = create<ConversationState>((set) => ({
 
   setQuestion: (question, asked) => set({ question, asked }),
 
+  setPendingConfirm: (pendingConfirm) => set({ pendingConfirm }),
+
+  setResearch: (research) => set({ research }),
+
+  setPendingChoice: (pendingChoice) => set({ pendingChoice }),
+
   setDraft: (draft, complaintId) => set({ draft, complaintId }),
 
   updateDraft: (patch) =>
@@ -115,7 +145,10 @@ export const useConversation = create<ConversationState>((set) => ({
       return { draft: { ...next, department } }
     }),
 
-  setError: (errorKey, asrError = null) => set({ errorKey, asrError, phase: errorKey ? 'error' : 'idle' }),
+  setRoute: (route) => set({ route }),
+
+  setError: (errorKey, asrError = null, errorDetail = null) =>
+    set({ errorKey, asrError, errorDetail, phase: errorKey ? 'error' : 'idle' }),
 }))
 
 /** Small transient store for microphone amplitude — read imperatively, never rendered. */

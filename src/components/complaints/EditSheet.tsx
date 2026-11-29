@@ -75,7 +75,7 @@ export function EditSheet({
           data-testid="edit-save"
           disabled={!canSave}
           onClick={() => void save()}
-          icon={<IconCheck size={17} stroke={2.8} />}
+          icon={<IconCheck size={17} stroke={2} />}
         >
           {d.sheets.editSave}
         </Button>
@@ -83,10 +83,10 @@ export function EditSheet({
     >
       <div className="pb-1">
         <div className="rounded-2xl border border-line bg-white px-4 py-3">
-          <p className="text-[0.65625rem] font-bold uppercase tracking-[0.13em] text-muted">
+          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.13em] text-muted">
             {d.complaints.draft}
           </p>
-          <p className="mt-1 text-[0.90625rem] font-bold leading-snug text-ink">
+          <p className="mt-1 text-[0.9375rem] font-bold leading-snug text-ink">
             {displayTitle(complaint, lang)}
           </p>
           <p className="mt-0.5 text-[0.75rem] text-muted">{complaint.location.label}</p>
@@ -133,8 +133,8 @@ export function EditSheet({
             </button>
 
             {canSave && (
-              <span className="flex items-center gap-1.5 text-[0.71875rem] text-muted">
-                <IconVolume size={13} stroke={2.2} />
+              <span className="flex items-center gap-1.5 text-[0.75rem] text-muted">
+                <IconVolume size={13} stroke={2} />
                 {preview.changes.length > 1
                   ? `${d.complaints.edit}: ${preview.changes.map((change) => change.field).join(', ')}`
                   : d.sheets.editSave}
@@ -144,7 +144,7 @@ export function EditSheet({
         </div>
 
         <div className="mt-3 rounded-2xl bg-[#FFF8F2] px-3.5 py-2.5">
-          <p className="text-[0.65625rem] font-bold uppercase tracking-[0.13em] text-muted">
+          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.13em] text-muted">
             {d.understand.youSaid}
           </p>
           <p className="mt-1 line-clamp-3 text-[0.75rem] italic leading-relaxed text-ink/70">

@@ -39,12 +39,12 @@ export function ComplaintRow({
               </span>
             )}
           </div>
-          <p className="mt-1 flex items-center gap-1 text-[0.78125rem] text-muted">
-            <IconMapPin size={12} stroke={2.2} className="shrink-0" />
+          <p className="mt-1 flex items-center gap-1 text-[0.8125rem] text-muted">
+            <IconMapPin size={12} stroke={2} className="shrink-0" />
             <span className="truncate">{complaint.location.label}</span>
           </p>
           <div className="mt-2 flex items-center gap-1.5">
-            <span className="truncate text-[0.71875rem] font-medium tabular text-ink/55">
+            <span className="truncate text-[0.75rem] font-medium tabular text-ink/55">
               {complaint.reference ?? d.verification.pendingRef}
             </span>
             <span className="text-[0.6875rem] text-muted/60">·</span>

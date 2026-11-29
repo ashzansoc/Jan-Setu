@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ObHeader } from './OnboardingChrome'
+import { ScrollHint } from './ScrollHint'
 import { GoogleLoginStep } from './GoogleLoginStep'
 import { LanguageStep } from './LanguageStep'
 import { HomeCheckStep } from './HomeCheckStep'
 import { ProfileDetailsStep } from './ProfileDetailsStep'
 import { ReadyStep } from './ReadyStep'
 import { useSettings } from '@/state/settings'
+import { useAuth } from '@/lib/firebase/useAuth'
 import { speak, cancelSpeech } from '@/lib/voice/tts'
 import { OB } from '@/lib/onboarding/copy'
 
@@ -33,10 +35,19 @@ export function OnboardingFlow() {
   const settingsName = useSettings((s) => s.name)
 
   const [stepIndex, setStepIndex] = useState(0)
+  const scrollRef = useRef<HTMLElement | null>(null)
   const [name, setNameDraft] = useState(settingsName ?? '')
   const [phone, setPhone] = useState('')
   const step = STEPS[stepIndex] as StepName
   const canGoBack = stepIndex > 0
+
+  // The signed-in Google account supplies the name and email on step 4; the
+  // phone is always typed by the citizen. A name already saved in settings wins
+  // over the account's display name.
+  const auth = useAuth()
+  const accountName = auth.user?.displayName?.trim() ?? ''
+  const accountEmail = auth.user?.email ?? null
+  const resolvedName = name.trim() || accountName
 
   const next = () => {
     cancelSpeech()
@@ -44,12 +55,18 @@ export function OnboardingFlow() {
   }
 
   const finish = () => {
-    if (name.trim()) setName(name.trim())
+    if (resolvedName.trim()) setName(resolvedName.trim())
     completeOnboarding()
     navigate('/', { replace: true })
   }
 
   const say = (hi: string) => void speak(hi, { lang: 'hi-IN', rate: 0.95 })
+
+  // Each step starts at the top; otherwise a long step leaves the next one
+  // scrolled past its heading.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 })
+  }, [stepIndex])
 
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)]">
@@ -61,7 +78,10 @@ export function OnboardingFlow() {
         variant={step === 'language' || step === 'ready' ? 'pill' : 'default'}
       />
 
-      <main className="mx-auto w-full max-w-[560px] flex-1 overflow-y-auto overscroll-contain pb-6 pt-[calc(env(safe-area-inset-top)+6rem)]">
+      <main
+        ref={scrollRef}
+        className="mx-auto w-full max-w-[560px] flex-1 overflow-y-auto overscroll-contain pb-6 pt-[calc(env(safe-area-inset-top)+6rem)]"
+      >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={step}
@@ -78,9 +98,9 @@ export function OnboardingFlow() {
             {step === 'profile' && (
               <ProfileDetailsStep
                 lang={lang}
-                name={name}
+                name={resolvedName}
                 phone={phone}
-                email={null}
+                email={accountEmail}
                 onNameChange={setNameDraft}
                 onPhoneChange={setPhone}
                 onNext={next}
@@ -90,6 +110,8 @@ export function OnboardingFlow() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      <ScrollHint target={scrollRef} stepKey={step} />
     </div>
   )
 }

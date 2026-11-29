@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
-/** Small all-caps section label used down the home screen. */
+/** Small all-caps section label used down every list screen. */
 export function SectionLabel({
   children,
   className,
@@ -9,14 +9,48 @@ export function SectionLabel({
   children: ReactNode
   className?: string
 }) {
+  return <h2 className={cn('eyebrow', className)}>{children}</h2>
+}
+
+/** The standard content card: white, 20px radius, one soft shadow. */
+export function Card({
+  children,
+  className,
+  sunk,
+}: {
+  children: ReactNode
+  className?: string
+  sunk?: boolean
+}) {
   return (
-    <h2
+    <div
       className={cn(
-        'text-[0.71875rem] font-bold uppercase tracking-[0.16em] text-muted',
+        'rounded-card px-4 py-4',
+        sunk ? 'bg-surface-sunk' : 'bg-surface shadow-card',
         className,
       )}
     >
       {children}
-    </h2>
+    </div>
+  )
+}
+
+/** A dashed placeholder for empty states — visibly not a real record. */
+export function EmptyCard({
+  children,
+  className,
+}: {
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <div
+      className={cn(
+        'rounded-card border border-dashed border-line-strong bg-surface/60 px-5 py-8 text-center',
+        className,
+      )}
+    >
+      {children}
+    </div>
   )
 }

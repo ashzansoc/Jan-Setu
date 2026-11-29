@@ -40,7 +40,7 @@ export function VerificationBanner({
         )}
         aria-hidden
       >
-        {live ? <IconShieldCheck size={17} stroke={2.3} /> : <IconShieldQuestion size={17} stroke={2.3} />}
+        {live ? <IconShieldCheck size={17} stroke={2} /> : <IconShieldQuestion size={17} stroke={2} />}
       </span>
       <div className="min-w-0 flex-1">
         <div className="text-[0.75rem] font-medium leading-snug text-ink/75">

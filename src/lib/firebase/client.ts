@@ -1,5 +1,5 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app'
-import { getAuth, type Auth } from 'firebase/auth'
+import { getAuth, inMemoryPersistence, initializeAuth, type Auth } from 'firebase/auth'
 import { getFirestore, type Firestore } from 'firebase/firestore'
 import { getStorage, type FirebaseStorage } from 'firebase/storage'
 import { Capacitor } from '@capacitor/core'
@@ -35,7 +35,17 @@ export function getFirebaseApp(): FirebaseApp {
 }
 
 export function getFirebaseAuth(): Auth {
-  if (!auth) auth = getAuth(getFirebaseApp())
+  if (!auth) {
+    const app = getFirebaseApp()
+    // On iOS the WebView runs on the `capacitor://localhost` origin, where
+    // Firebase's lazy persistence probe opens IndexedDB and never settles —
+    // which hangs every auth call (the sign-in sheet closes, then nothing).
+    // Pin in-memory persistence at init so nothing probes storage. The web and
+    // Android keep the default durable store.
+    auth = Capacitor.getPlatform() === 'ios'
+      ? initializeAuth(app, { persistence: inMemoryPersistence })
+      : getAuth(app)
+  }
   return auth
 }
 

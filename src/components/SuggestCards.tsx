@@ -5,10 +5,10 @@ import { cn } from '@/lib/cn'
 
 const ICONS = [IconTrash, IconBulb, IconDroplet, IconTrafficCone]
 const TONES = [
-  'bg-[#E3F6EE] text-[#0E8A62]',
-  'bg-[#FFF1D6] text-[#B57314]',
-  'bg-[#E5EDFF] text-[#2F5BC4]',
-  'bg-[#FFEADD] text-[#D2551F]',
+  'bg-success-wash text-success',
+  'bg-warn-wash text-warn',
+  'bg-info-wash text-info',
+  'bg-peach text-orange-deep',
 ] as const
 
 /**
@@ -21,7 +21,7 @@ export function SuggestCards({ onPick }: { onPick: (utterance: string) => void }
   return (
     <div className="relative">
       <div
-        className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1.5 pt-1"
+        className="no-scrollbar flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-5 pb-1.5 pt-1"
         role="group"
         aria-label={d.home.trySaying}
       >
@@ -35,18 +35,18 @@ export function SuggestCards({ onPick }: { onPick: (utterance: string) => void }
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.05 * index, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="flex w-[74vw] max-w-[285px] shrink-0 snap-start items-center gap-3 rounded-2xl bg-white px-3.5 py-3 text-left shadow-chip transition-transform active:scale-[0.985]"
+              className="flex min-h-[56px] w-[74vw] max-w-[280px] shrink-0 snap-start items-center gap-3 rounded-card bg-surface px-3.5 py-3 text-left shadow-chip transition-transform duration-150 active:scale-[0.985]"
             >
               <span
                 className={cn(
-                  'flex size-9 shrink-0 items-center justify-center rounded-[10px]',
+                  'flex size-9 shrink-0 items-center justify-center rounded-[11px]',
                   TONES[index],
                 )}
                 aria-hidden
               >
-                <Icon size={17} stroke={2.1} />
+                <Icon size={17} stroke={2} />
               </span>
-              <span className="line-clamp-2 text-[0.84375rem] font-medium leading-[1.45] text-[#3B3840]">
+              <span className="line-clamp-2 text-[0.875rem] font-medium leading-[1.45] text-ink-soft">
                 “{utterance}”
               </span>
             </motion.button>

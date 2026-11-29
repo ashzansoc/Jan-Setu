@@ -43,19 +43,20 @@ export function ActionCentreScreen() {
           onClick={() => setAskOpen(true)}
           data-testid="open-ask"
           aria-label={d.action.newTask}
-          className="mr-1 flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-orange shadow-chip"
+          className="mr-1 flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-orange shadow-chip"
         >
-          <IconMicrophone size={18} strokeWidth={2.3} />
+          <IconMicrophone size={18} strokeWidth={2} />
         </button>
       }
     >
-      <div className="safe-x space-y-2.5">
+      <div className="safe-x space-y-2.5 pt-1">
         {ordered.length === 0 ? (
-          <div className="rounded-card border border-dashed border-line-strong bg-white/60 px-5 py-6 text-center">
-            <p className="text-[13.5px] leading-relaxed text-muted">{d.action.empty}</p>
+          <div className="rounded-card border border-dashed border-line-strong bg-surface/60 px-5 py-8 text-center">
+            <p className="text-[0.875rem] leading-relaxed text-muted">{d.action.empty}</p>
             <Button
               className="mt-4"
               size="md"
+              full
               icon={<IconMicrophone size={16} strokeWidth={2.4} />}
               data-testid="open-ask-empty"
               onClick={() => setAskOpen(true)}

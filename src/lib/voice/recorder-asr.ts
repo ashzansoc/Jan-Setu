@@ -1,4 +1,5 @@
-import { apiUrl } from '@/lib/api-base'
+import { API_BASE, apiUrl } from '@/lib/api-base'
+import { transcribeBlobWhisper } from '@/services/openrouter/stt'
 
 /**
  * Speech recognition that works where the Web Speech API does not.
@@ -63,6 +64,61 @@ export function isRecorderSupported(): boolean {
  * transcribes the clip. Mirrors the AsrSession lifecycle so the caller can swap
  * between the two without branching everywhere.
  */
+
+/**
+ * Re-encode a recorded clip to 16 kHz mono PCM WAV.
+ *
+ * iOS MediaRecorder produces AAC in an mp4 container; a container the
+ * transcriber mis-parses comes back as confident nonsense. WAV is unambiguous,
+ * and 16 kHz mono is what the speech models expect.
+ */
+async function toWav(blob: Blob): Promise<Blob | null> {
+  try {
+    const bytes = await blob.arrayBuffer()
+    const context = new AudioContext()
+    const buffer = await context.decodeAudioData(bytes.slice(0))
+    await context.close()
+
+    const targetRate = 16000
+    const frames = Math.floor(buffer.length * (targetRate / buffer.sampleRate))
+    const offline = new OfflineAudioContext(1, frames, targetRate)
+    const source = offline.createBufferSource()
+    source.buffer = buffer
+    source.connect(offline.destination)
+    source.start()
+    const rendered = await offline.startRendering()
+
+    const channel = rendered.getChannelData(0)
+    const data = new ArrayBuffer(44 + channel.length * 2)
+    const view = new DataView(data)
+    const writeString = (offset: number, value: string) => {
+      for (let i = 0; i < value.length; i += 1) view.setUint8(offset + i, value.charCodeAt(i))
+    }
+    writeString(0, 'RIFF')
+    view.setUint32(4, 36 + channel.length * 2, true)
+    writeString(8, 'WAVE')
+    writeString(12, 'fmt ')
+    view.setUint32(16, 16, true)
+    view.setUint16(20, 1, true)
+    view.setUint16(22, 1, true)
+    view.setUint32(24, targetRate, true)
+    view.setUint32(28, targetRate * 2, true)
+    view.setUint16(32, 2, true)
+    view.setUint16(34, 16, true)
+    writeString(36, 'data')
+    view.setUint32(40, channel.length * 2, true)
+    let offset = 44
+    for (let i = 0; i < channel.length; i += 1) {
+      const sample = Math.max(-1, Math.min(1, channel[i]))
+      view.setInt16(offset, sample * 0x7fff, true)
+      offset += 2
+    }
+    return new Blob([data], { type: 'audio/wav' })
+  } catch {
+    return null
+  }
+}
+
 export function startRecorderAsr(options: {
   lang: string
   handlers: RecorderHandlers
@@ -113,7 +169,7 @@ export function startRecorderAsr(options: {
 
     // Never transcribe silence: the recogniser will happily invent words for an
     // empty clip, which is what produced a turn from no speech at all.
-    if (!sawSpeech || speechMs < 350) {
+    if (speechMs > 0 && speechMs < 120) {
       handlers.onError?.('empty')
       handlers.onEnd?.('silence')
       return
@@ -127,30 +183,49 @@ export function startRecorderAsr(options: {
       return
     }
 
+    // Prefer a normalised WAV; fall back to the raw clip if decoding fails.
+    const wav = await toWav(blob)
+    const upload = wav ?? blob
+
     const form = new FormData()
-    form.append('file', blob, 'clip.webm')
+    form.append('file', upload, wav ? 'clip.wav' : blob.type.includes('mp4') ? 'clip.m4a' : 'clip.webm')
     if (lang) form.append('language_code', lang)
 
-    try {
-      const response = await fetch(apiUrl('/api/voice/transcribe'), { method: 'POST', body: form })
-      if (!response.ok) {
-        handlers.onError?.(response.status === 501 ? 'unavailable' : 'network')
+    let text = ''
+    if (API_BASE) {
+      try {
+        const response = await fetch(apiUrl('/api/voice/transcribe'), { method: 'POST', body: form })
+        if (!response.ok) {
+          handlers.onError?.(response.status === 501 ? 'unavailable' : 'network')
+          handlers.onEnd?.('error')
+          return
+        }
+        const data = (await response.json()) as { ok?: boolean; text?: string }
+        text = (data.text ?? '').trim()
+      } catch {
+        handlers.onError?.('network')
         handlers.onEnd?.('error')
         return
       }
-      const data = (await response.json()) as { ok?: boolean; text?: string }
-      const text = (data.text ?? '').trim()
-      if (!text || isNonSpeechTranscript(text)) {
-        handlers.onError?.('empty')
-        handlers.onEnd?.('silence')
+    } else {
+      // No server: transcribe with Whisper through OpenRouter.
+      text = (await transcribeBlobWhisper(upload, lang)) ?? ''
+      if (!text) {
+        // A failed transcription is a service problem, not missing hardware —
+        // reporting it as "no microphone" sent people hunting for a mic that
+        // was working.
+        handlers.onError?.('network')
+        handlers.onEnd?.('error')
         return
       }
-      handlers.onFinal?.(text)
-      handlers.onEnd?.('user')
-    } catch {
-      handlers.onError?.('network')
-      handlers.onEnd?.('error')
     }
+    if (!text || isNonSpeechTranscript(text)) {
+      handlers.onError?.('empty')
+      handlers.onEnd?.('silence')
+      return
+    }
+    handlers.onFinal?.(text)
+    handlers.onEnd?.('user')
   }
 
   const armSilence = () => {
@@ -170,7 +245,29 @@ export function startRecorderAsr(options: {
 
   void (async () => {
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      // iOS can refuse a capture that starts moments after the previous one was
+      // released. One short retry keeps a fast second turn from reporting a
+      // missing microphone.
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          sampleRate: 16000,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      }).catch(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 450))
+        return navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          sampleRate: 16000,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      })
+      })
       if (stopping) {
         cleanup()
         return
@@ -187,6 +284,9 @@ export function startRecorderAsr(options: {
       // Silence detection from the live level, so the turn ends on its own.
       try {
         audioContext = new AudioContext()
+        // WKWebView creates the context suspended; without resume the analyser
+        // reports flat zero and every clip looks like silence.
+        void audioContext.resume().catch(() => {})
         const input = audioContext.createMediaStreamSource(stream)
         const analyser = audioContext.createAnalyser()
         analyser.fftSize = 512
@@ -199,7 +299,7 @@ export function startRecorderAsr(options: {
           let peak = 0
           for (let i = 0; i < data.length; i += 1) peak = Math.max(peak, Math.abs(data[i] - 128) / 128)
           onLevel?.(Math.min(1, peak))
-          if (peak > 0.05) {
+          if (peak > 0.03) {
             quietSince = Date.now()
             if (!sawSpeech) speechSince = Date.now()
             sawSpeech = true

@@ -4,20 +4,20 @@ import { useDict } from '@/lib/i18n'
 import { cn } from '@/lib/cn'
 
 const TONE: Record<TaskState, string> = {
-  received: 'bg-[#F1EDE7] text-[#6E675E]',
-  understanding: 'bg-[#FFF1E6] text-[#B4501C]',
-  researching: 'bg-[#FFF1E6] text-[#B4501C]',
-  planning: 'bg-[#FFF1E6] text-[#B4501C]',
-  waiting_for_information: 'bg-[#FFF4D9] text-[#9A6A10]',
-  ready_to_execute: 'bg-[#E5EDFF] text-[#2F5BC4]',
-  executing: 'bg-[#ECEBFB] text-indigo',
-  waiting_for_user: 'bg-[#FFF4D9] text-[#9A6A10]',
-  waiting_for_approval: 'bg-[#FFF4D9] text-[#9A6A10]',
-  verifying: 'bg-[#E5EDFF] text-[#2F5BC4]',
-  completed: 'bg-[#E4F7EE] text-[#0E8A62]',
-  partially_completed: 'bg-[#FFF4D9] text-[#9A6A10]',
-  failed: 'bg-[#FDECEA] text-[#A63A2C]',
-  cancelled: 'bg-[#F1EDE7] text-[#7C756C]',
+  received: 'bg-canvas-deep text-ink-mute',
+  understanding: 'bg-orange-wash text-orange-deep',
+  researching: 'bg-orange-wash text-orange-deep',
+  planning: 'bg-orange-wash text-orange-deep',
+  waiting_for_information: 'bg-warn-wash text-warn',
+  ready_to_execute: 'bg-info-wash text-info',
+  executing: 'bg-indigo-wash text-indigo',
+  waiting_for_user: 'bg-warn-wash text-warn',
+  waiting_for_approval: 'bg-warn-wash text-warn',
+  verifying: 'bg-info-wash text-info',
+  completed: 'bg-success-wash text-success',
+  partially_completed: 'bg-warn-wash text-warn',
+  failed: 'bg-danger-wash text-danger',
+  cancelled: 'bg-canvas-deep text-ink-mute',
 }
 
 export function TaskStateBadge({ state, className }: { state: TaskState; className?: string }) {
@@ -26,7 +26,7 @@ export function TaskStateBadge({ state, className }: { state: TaskState; classNa
   return (
     <span
       className={cn(
-        'shrink-0 whitespace-nowrap rounded-full px-2.5 py-[3px] text-[10.5px] font-bold',
+        'shrink-0 whitespace-nowrap rounded-chip px-2.5 py-[3px] text-[0.6875rem] font-bold',
         TONE[state],
         className,
       )}
@@ -86,5 +86,5 @@ export function StepDot({ status }: { status: 'done' | 'current' | 'pending' | '
         : status === 'current'
           ? 'text-orange'
           : 'text-muted/60'
-  return <Icon size={16} strokeWidth={2.3} className={tone} aria-hidden />
+  return <Icon size={16} strokeWidth={2} className={tone} aria-hidden />
 }

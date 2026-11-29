@@ -20,8 +20,8 @@ export function ActionPlanList({ plan, currentStepId }: { plan: ActionPlan; curr
                 ? 'current'
                 : 'pending'
         return (
-          <li key={step.id} className="relative flex gap-3 pb-3 last:pb-0">
-            <span className="relative z-10 mt-0.5 bg-ivory">
+          <li key={step.id} className="relative flex gap-3 pb-3.5 last:pb-0">
+            <span className="relative z-10 mt-0.5 bg-surface">
               <StepDot status={state} />
             </span>
             <div className="min-w-0 flex-1">
@@ -33,7 +33,7 @@ export function ActionPlanList({ plan, currentStepId }: { plan: ActionPlan; curr
               >
                 {d.action.steps[step.labelKey] ?? step.labelKey}
               </p>
-              {step.error && <p className="mt-0.5 text-[11.5px] text-[#A63A2C]">{step.error}</p>}
+              {step.error && <p className="mt-1 text-[11.5px] text-danger">{step.error}</p>}
               {step.verification && (
                 <p className="mt-0.5 text-[11px] text-muted">
                   {d.action.verification[step.verification.status]} · {step.verification.method}

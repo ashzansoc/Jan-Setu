@@ -2,18 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { IconChevronRight, IconKeyboard, IconMapPin, IconMicrophone, IconRotateClockwise, IconSparkles, IconSquare } from '@tabler/icons-react'
 import { Header } from '@/components/Header'
-import { Greeting } from '@/components/Greeting'
 import { FlowOrb, type OrbState } from '@/components/FlowOrb'
 import { Waveform, waveStateFor } from '@/components/Waveform'
 import { SuggestCards } from '@/components/SuggestCards'
 import { ActiveComplaintCard } from '@/components/ActiveComplaintCard'
 import { TypeInsteadSheet } from '@/components/TypeInsteadSheet'
 import { ActiveTaskCard } from '@/components/action/ActiveTaskCard'
-import { SectionLabel } from '@/components/ui/Card'
+import { Card, EmptyCard, SectionLabel } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useComplaints, pickActive } from '@/state/complaints'
 import { useActions } from '@/lib/action/store'
 import { useConversation } from '@/state/conversation'
+import { dispatchChannel } from '@/lib/flow'
+import { dictFor } from '@/lib/i18n'
 import { useSettings } from '@/state/settings'
 import { inferAvatar } from '@/lib/avatar/infer'
 import { useDict, useUiLang } from '@/lib/i18n'
@@ -63,6 +64,8 @@ export function HomeScreen() {
   const question = useConversation((s) => s.question)
   const turns = useConversation((s) => s.turns)
   const errorKey = useConversation((s) => s.errorKey)
+  const errorDetail = useConversation((s) => s.errorDetail)
+  const pendingChoice = useConversation((s) => s.pendingChoice)
 
   const complaints = useComplaints((s) => s.complaints)
   const activeTask = useActions((s) => s.tasks.find((t) => t.state !== 'completed' && t.state !== 'cancelled' && t.state !== 'failed'))
@@ -199,12 +202,35 @@ export function HomeScreen() {
 
   return (
     <div className="app-bloom min-h-svh">
-      <div className="mx-auto w-full max-w-[560px] pb-[calc(104px+env(safe-area-inset-bottom))]">
+      <div className="mx-auto w-full max-w-[560px] pb-[calc(112px+env(safe-area-inset-bottom))]">
         <Header />
-        <Greeting />
 
-        {/* ---- Microphone ---- */}
-        <section className="mt-1 flex flex-col items-center" aria-label={d.home.tapToSpeak}>
+        {pendingChoice && (
+          <div className="mb-3 flex flex-col gap-2 rounded-2xl bg-surface-lowest p-3 shadow-sm">
+            <p className="px-1 text-[12px] font-semibold text-on-surface-variant">
+              {dictFor(lang).tts.chooseChannel}
+            </p>
+            <div className="flex flex-col gap-2">
+              {(['mail', 'portal', 'both'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  data-testid={`choice-${option}`}
+                  onClick={() => void dispatchChannel(option)}
+                  className="min-h-[46px] w-full rounded-xl bg-primary text-[14px] font-bold text-on-primary active:scale-[0.99]"
+                >
+                  {dictFor(lang).tts.channels[option]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ---- Microphone: the one thing this screen is for ---- */}
+        <section
+          className="mt-2 flex flex-col items-center"
+          aria-label={d.home.tapToSpeak}
+        >
           <FlowOrb
             state={orbState}
             onClick={handleOrb}
@@ -212,18 +238,18 @@ export function HomeScreen() {
             disabled={phase === 'processing'}
           />
 
-          <Waveform state={waveStateFor(orbState)} className="mt-2.5" />
+          <Waveform state={waveStateFor(orbState)} className="mt-1" />
 
-          <div className="safe-x mt-2.5 min-h-[72px] w-full text-center" aria-live="polite">
+          <div className="safe-x mt-3 min-h-[76px] w-full text-center" aria-live="polite">
             {orbState === 'listening' && (
               <>
-                <p className={cn('mx-auto max-w-[330px] line-clamp-2 text-[0.9375rem] leading-relaxed text-ink/80', lang === 'hi' && 'deva')}>
+                <p className={cn('mx-auto max-w-[330px] line-clamp-2 text-[0.9375rem] leading-relaxed text-ink-soft', lang === 'hi' && 'deva')}>
                   {interim || '…'}
                 </p>
                 <button
                   type="button"
                   onClick={() => finishListening()}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-[0.78125rem] font-semibold text-white"
+                  className="mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-chip bg-ink px-4 text-[0.8125rem] font-semibold text-white active:scale-95"
                 >
                   <IconSquare size={11} fill="currentColor" stroke={0} />
                   {d.home.tapToStop}
@@ -232,22 +258,29 @@ export function HomeScreen() {
             )}
 
             {(orbState === 'idle' || orbState === 'speaking') && (
-              <>
-                <p className="text-[1.1875rem] font-bold leading-tight text-ink">{caption}</p>
-                <p className="mt-1.5 text-[0.875rem] leading-relaxed text-muted">{d.home.supported}</p>
-              </>
+              <div className="animate-pop">
+                <p className="text-[1.25rem] font-bold leading-tight text-ink">{caption}</p>
+                <p className="mx-auto mt-2 max-w-[300px] text-[0.875rem] leading-[1.55] text-muted">
+                  {d.home.supported}
+                </p>
+              </div>
             )}
 
             {(orbState === 'understanding' || orbState === 'thinking') && (
-              <p className="text-[1rem] font-semibold text-ink/80">{d.home.processing}</p>
+              <p className="text-[1rem] font-semibold text-ink-mute">{d.home.processing}</p>
             )}
 
             {orbState === 'error' && (
               <div className="mx-auto max-w-[330px]">
-                <p className={cn('text-[0.84375rem] leading-relaxed text-[#8A4A3A]', lang === 'hi' && 'deva')}>
+                <p className={cn('text-[0.875rem] leading-relaxed text-orange-deep', lang === 'hi' && 'deva')}>
                   {errorKey ? d.errors[errorKey] : d.errors.generic}
                 </p>
-                <div className="mt-2.5 flex justify-center gap-2">
+                {errorDetail && (
+                  <p className="mt-1 text-center text-[0.72rem] leading-snug text-orange-deep/70">
+                    {errorDetail}
+                  </p>
+                )}
+                <div className="mt-3 flex justify-center gap-2">
                   <Button
                     size="sm"
                     variant="secondary"
@@ -263,7 +296,7 @@ export function HomeScreen() {
                     size="sm"
                     variant="ghost"
                     className="text-indigo"
-                    icon={<IconKeyboard size={15} stroke={2.2} />}
+                    icon={<IconKeyboard size={15} stroke={2} />}
                     onClick={() => setTypeOpen(true)}
                   >
                     {d.home.typeInstead}
@@ -276,11 +309,11 @@ export function HomeScreen() {
           {/* clarifying turn */}
           {clarifying && (
             <div ref={clarifyRef} className="safe-x mt-1 w-full scroll-mb-28">
-              <div className="rounded-2xl border border-indigo/15 bg-white/85 px-4 py-3 text-center shadow-chip">
-                <p className={cn('text-[0.875rem] font-medium leading-relaxed text-ink/85', lang === 'hi' && 'deva')}>
+              <Card className="text-center">
+                <p className={cn('text-[0.875rem] font-medium leading-relaxed text-ink-soft', lang === 'hi' && 'deva')}>
                   {d.clarify[question]}
                 </p>
-                <div className="mt-2.5 flex justify-center gap-2">
+                <div className="mt-3 flex justify-center gap-2">
                   <Button
                     size="sm"
                     onClick={() => void beginListening()}
@@ -293,7 +326,7 @@ export function HomeScreen() {
                       size="sm"
                       variant="ghost"
                       className="text-indigo"
-                      icon={<IconMapPin size={14} stroke={2.2} />}
+                      icon={<IconMapPin size={14} stroke={2} />}
                       onClick={() => void useCurrentLocation()}
                     >
                       {locating ? d.permissions.locating : d.permissions.useCurrentLocation}
@@ -303,16 +336,16 @@ export function HomeScreen() {
                     size="sm"
                     variant="ghost"
                     className="text-indigo"
-                    icon={<IconKeyboard size={15} stroke={2.2} />}
+                    icon={<IconKeyboard size={15} stroke={2} />}
                     onClick={() => setTypeOpen(true)}
                   >
                     {d.home.typeInstead}
                   </Button>
                 </div>
                 {locNote && (
-                  <p className="mt-2 text-[0.6875rem] leading-relaxed text-[#8A4A3A]">{locNote}</p>
+                  <p className="mt-2.5 text-[0.6875rem] leading-relaxed text-orange-deep">{locNote}</p>
                 )}
-              </div>
+              </Card>
             </div>
           )}
 
@@ -324,16 +357,16 @@ export function HomeScreen() {
               type="button"
               onClick={() => setTypeOpen(true)}
               disabled={phase === 'processing'}
-              className="mt-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.84375rem] font-semibold text-indigo transition-colors hover:bg-indigo/[0.06] active:scale-95 disabled:pointer-events-none disabled:text-indigo/40"
+              className="mt-1 inline-flex h-11 items-center gap-1.5 rounded-chip px-4 text-[0.875rem] font-semibold text-indigo transition-colors duration-150 hover:bg-indigo/[0.06] active:scale-95 disabled:pointer-events-none disabled:text-indigo/40"
             >
-              <IconKeyboard size={16} stroke={2.2} />
+              <IconKeyboard size={16} stroke={2} />
               {d.home.typeInstead}
             </button>
           )}
         </section>
 
         {/* ---- Try saying ---- */}
-        <section className="mt-3">
+        <section className="mt-4">
           <div className="safe-x mb-2.5 flex items-center justify-between">
             <SectionLabel>{d.home.trySaying}</SectionLabel>
           </div>
@@ -341,26 +374,31 @@ export function HomeScreen() {
         </section>
 
         {/* ---- Active task (only while the engine is working) ---- */}
-        {activeTask && <ActiveTaskCard task={activeTask} />}
+        {activeTask && (
+          <div className="safe-x mt-5">
+            <ActiveTaskCard task={activeTask} />
+          </div>
+        )}
 
         {/* ---- Active complaint ---- */}
         <section className="safe-x mt-6">
-          <div className="mb-2.5 flex items-center justify-between">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
             <SectionLabel>{d.home.activeComplaint}</SectionLabel>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <Link
                 to="/filing"
-                className="inline-flex items-center gap-1 rounded-full bg-peach px-2.5 py-1 text-[0.75rem] font-semibold text-orange active:scale-95"
+                className="inline-flex h-11 items-center gap-1 rounded-chip bg-peach px-3.5 text-[0.75rem] font-semibold text-orange-deep active:scale-95"
               >
-                <IconSparkles size={13} stroke={2.4} /> Assisted Filing
+                <IconSparkles size={13} stroke={2.4} />
+                Assisted Filing
               </Link>
               {complaints.length > 0 && (
                 <Link
                   to="/complaints"
-                  className="inline-flex items-center gap-0.5 text-[0.8125rem] font-semibold text-indigo"
+                  className="inline-flex h-11 items-center gap-0.5 rounded-chip px-2.5 text-[0.8125rem] font-semibold text-indigo active:scale-95"
                 >
                   {d.home.viewAll}
-                  <IconChevronRight size={14} stroke={2.6} />
+                  <IconChevronRight size={14} stroke={2} />
                 </Link>
               )}
             </div>
@@ -374,18 +412,20 @@ export function HomeScreen() {
               onHear={() => void hearStatus()}
             />
           ) : (
-            <div className="rounded-card border border-dashed border-line-strong bg-white/60 px-5 py-7 text-center">
-              <p className="deva text-[0.875rem] leading-relaxed text-muted">{d.complaints.empty}</p>
-            </div>
+            <EmptyCard>
+              <p className={cn('text-[0.875rem] leading-relaxed text-muted', lang === 'hi' && 'deva')}>
+                {d.complaints.empty}
+              </p>
+            </EmptyCard>
           )}
 
-          <p className="mt-3 px-1 text-center text-[0.71875rem] leading-relaxed text-muted">
+          <p className="mt-3.5 px-1 text-center text-[0.75rem] leading-relaxed text-muted">
             {d.home.footerNote}
           </p>
         </section>
 
         {active && (
-          <p className="safe-x mt-2.5 text-center text-[0.6875rem] leading-relaxed text-muted/80">
+          <p className="safe-x mt-2.5 text-center text-[0.6875rem] leading-relaxed text-muted">
             {d.verification.sandboxNote}
           </p>
         )}

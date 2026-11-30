@@ -1,0 +1,10 @@
+# One command: docker compose up --build
+# Open http://localhost:3000 — the JANSETU portfolio, with the live app at /app.html.
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    ports:
+      - "3000:80"
+    restart: unless-stopped

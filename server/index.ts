@@ -26,6 +26,7 @@ import {
 import { isSarvamSttConfigured, transcribeSegment } from './voice/sarvam.js'
 import { bridgeStream } from './voice/sarvam-stream.js'
 import { WebSocketServer } from 'ws'
+import { isMailConfigured, missingMailConfig, sendMail } from './email/smtp.js'
 import { allowRequest, clientIdFrom, pruneBuckets } from './ratelimit.js'
 import { reverseGeocode } from './geo/reverse.js'
 import { ORGANISATIONS } from './action/org-registry.js'
@@ -591,6 +592,15 @@ app.get('/api/mock-portal/submissions/:ref', (c) => {
   const record = readMockPortal().find((entry) => entry.ref === c.req.param('ref'))
   if (!record) return c.json({ ok: false, reason: 'not-found' }, 404)
   return c.json({ ok: true, record })
+})
+
+
+app.post('/api/email/send', async (c) => {
+  if (!isMailConfigured()) return c.json({ ok: false, reason: `not-configured: ${missingMailConfig()}` }, 501)
+  const body = await c.req.json<{ to?: string; subject?: string; body?: string }>()
+  const result = await sendMail({ to: body.to ?? '', subject: body.subject ?? '', body: body.body ?? '' })
+  if (!result.ok) return c.json(result, result.reason === 'invalid-recipient' ? 400 : 502)
+  return c.json(result)
 })
 
 const port = Number(process.env.PORT ?? 8787)

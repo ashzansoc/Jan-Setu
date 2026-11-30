@@ -5,6 +5,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.web
+      args:
+        VITE_ELEVENLABS_API_KEY: ${VITE_ELEVENLABS_API_KEY:-}
+        VITE_ELEVENLABS_VOICE_ID: ${VITE_ELEVENLABS_VOICE_ID:-P1bg08DkjqiVEzOn76yG}
     ports:
       - "3000:80"
     restart: unless-stopped

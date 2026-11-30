@@ -8,6 +8,12 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+
+# Optional build-time voice key. When set, the app speaks with ElevenLabs;
+# without it the app still runs and uses the device voice.
+ARG VITE_ELEVENLABS_API_KEY=""
+ARG VITE_ELEVENLABS_VOICE_ID="P1bg08DkjqiVEzOn76yG"
+RUN printf 'VITE_ELEVENLABS_API_KEY=%s\nVITE_ELEVENLABS_VOICE_ID=%s\n' "$VITE_ELEVENLABS_API_KEY" "$VITE_ELEVENLABS_VOICE_ID" > .env.local
 RUN npm run build
 
 FROM nginx:1.27-alpine

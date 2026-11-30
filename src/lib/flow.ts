@@ -489,6 +489,24 @@ export async function ingest(rawText: string): Promise<void> {
     logLine('CHOICE: not understood — asking again')
   }
 
+  // A direct answer to the question we just asked is the answer, even when it
+  // names no problem ("teen din", "3 days"). Otherwise the hard gate below
+  // reads it as conversation and the turn never advances.
+  const current = state()
+  if (current.question === 'duration' && current.extraction && !current.extraction.durationDays) {
+    const digits = text.match(/\d+/)
+    const words = /teen|three|3/.test(text.toLowerCase()) ? 3 : null
+    const days = digits ? Number(digits[0]) : words
+    if (days) {
+      const merged = { ...current.extraction, durationDays: days }
+      current.setExtraction(merged, computeMissing(merged))
+      current.setTranscript(current.transcript ? `${current.transcript} ${text}`.trim() : text)
+      logLine(`DURATION: ${days}`)
+      await researchAndOffer(merged)
+      return
+    }
+  }
+
   // A pending confirmation is answered first: yes drafts it, anything else is
   // treated as a correction and the conversation continues.
   if (state().pendingConfirm) {

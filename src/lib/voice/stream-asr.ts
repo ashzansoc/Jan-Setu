@@ -76,6 +76,7 @@ export function startStreamingAsr(options: {
   let stopped = false
   let finalText = ''
   let lastFinal = ''
+  let lastPartial = ''
   let attempts = 0
   let reconnectTimer: number | undefined
   let buffer: number[] = []
@@ -115,7 +116,7 @@ export function startStreamingAsr(options: {
       handlers.onEnd?.('error')
       return
     }
-    const text = (finalText || lastFinal).trim()
+    const text = (finalText || lastFinal || lastPartial).trim()
     if (text) handlers.onFinal?.(text)
     handlers.onEnd?.(reason)
   }
@@ -139,7 +140,10 @@ export function startStreamingAsr(options: {
       }
       if (payload.event === 'transcript.partial') {
         const text = payload.transcript ?? payload.text ?? ''
-        if (text) handlers.onInterim?.(text)
+        if (text) {
+          lastPartial = text
+          handlers.onInterim?.(text)
+        }
         return
       }
       if (payload.event === 'transcript.final') {

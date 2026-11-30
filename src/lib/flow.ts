@@ -732,7 +732,14 @@ export async function dispatchChannel(choice: ChannelChoice): Promise<void> {
   if (choice === 'mail' || choice === 'both') {
     const to = research?.email ?? ''
     const subject = draft ? `${draft.problem} — ${draft.location}` : d.tts.checking
-    const body = draft?.description ?? ''
+    // The composer opens with the whole draft, not just the description, so the
+    // citizen can send it as-is or edit it in Gmail / Mail.
+    const lines = [
+      draft?.problem ? `${draft.problem}${draft.location ? ` — ${draft.location}` : ''}` : '',
+      draft?.description ?? '',
+      draft?.durationDays ? `Duration: ${draft.durationDays} day(s)` : '',
+    ].filter(Boolean)
+    const body = lines.join('\n\n')
     const href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     logLine(`MAIL: to=${to || 'unaddressed'}`)
     try {

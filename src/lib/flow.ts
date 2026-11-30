@@ -275,7 +275,7 @@ export async function beginListening(): Promise<void> {
     })
   }
 
-  if (useRecorder) {
+  const beginRecorderTurn = () => {
     recorderSession = startRecorderAsr({
       lang,
       onLevel: (level) => useAudioLevel.getState().setLevel(level),
@@ -319,6 +319,10 @@ export async function beginListening(): Promise<void> {
         },
       },
     })
+  }
+
+  if (useRecorder) {
+    beginRecorderTurn()
     return
   }
 
@@ -333,6 +337,21 @@ export async function beginListening(): Promise<void> {
     },
     onError: (code, detail) => {
       logLine(`ERR(asr): ${code}${detail ? ` — ${detail}` : ''}`)
+      // Chrome's recogniser fails with network/service errors when it cannot
+      // reach its speech service. The ElevenLabs recorder still works, so take
+      // the turn there instead of dead-ending on an error.
+      if (
+        (code === 'network' || code === 'unavailable') &&
+        !recorderSession &&
+        isRecorderSupported() &&
+        isWhisperSttActive()
+      ) {
+        asrSession?.abort()
+        asrSession = null
+        logLine('ERR(asr): falling back to the recorder')
+        beginRecorderTurn()
+        return
+      }
       if (code === 'no-speech') return
       stopLevels()
       const key =

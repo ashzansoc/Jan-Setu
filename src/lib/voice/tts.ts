@@ -117,9 +117,9 @@ export async function speak(text: string, options: SpeakOptions): Promise<void> 
   // fall back to the robotic Web Speech voice.
   if (!isElevenLabsActive() && !isSarvamActive()) await loadVoiceConfig()
 
-  // ElevenLabs is the primary voice; Sarvam covers builds without a key. The
-  // provider is chosen once per turn — switching mid-app is the bug the user
-  // reported — so a failure ends the turn rather than changing voice.
+  // ElevenLabs is the primary voice; Sarvam covers builds without a key. A
+  // provider that never produced audio must not end the turn silently — the
+  // line falls through to the next voice so the citizen always hears the reply.
   if (isElevenLabsActive()) {
     const handled = await speakWithElevenLabs(text, {
       lang: options.lang,
@@ -132,10 +132,7 @@ export async function speak(text: string, options: SpeakOptions): Promise<void> 
       console.info('[jansetu voice] spoke via ElevenLabs')
       return
     }
-    console.warn('[jansetu voice] ElevenLabs playback failed — no audio played')
-    options.onStart?.()
-    options.onEnd?.()
-    return
+    console.warn('[jansetu voice] ElevenLabs playback failed — trying the next voice')
   }
 
   if (isSarvamActive()) {
@@ -150,10 +147,7 @@ export async function speak(text: string, options: SpeakOptions): Promise<void> 
       console.info('[jansetu voice] spoke via Sarvam')
       return
     }
-    console.warn('[jansetu voice] Sarvam playback failed — no audio played')
-    options.onStart?.()
-    options.onEnd?.()
-    return
+    console.warn('[jansetu voice] Sarvam playback failed — trying the next voice')
   }
 
   if (!isTtsSupported()) {

@@ -1,5 +1,6 @@
 import { API_BASE } from '@/lib/api-base'
 import { traceLlm } from './observability'
+import { logLine } from '@/lib/log'
 
 /**
  * Conversational replies.
@@ -34,7 +35,11 @@ export async function conversationalReply(
   context: string | undefined,
   lang: 'hi' | 'en',
 ): Promise<string | null> {
-  if (!KEY || API_BASE) return null
+  logLine(`CHAT enter key=${KEY ? 'yes' : 'no'} api=${API_BASE || 'empty'} model=${MODEL}`)
+  if (!KEY || API_BASE) {
+    logLine(`CHAT early: ${!KEY ? 'missing-key' : 'api-base-set'}`)
+    return null
+  }
 
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), 12000)

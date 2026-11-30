@@ -9,6 +9,7 @@ import { analyzeInput } from '@/lib/ai/remote'
 import { useConversation, useAudioLevel } from '@/state/conversation'
 import { useComplaints, draftFromExtraction } from '@/state/complaints'
 import { usePlaces } from '@/state/places'
+import { describeFields, extractFields } from '@/lib/complaint/fields'
 import { useSettings } from '@/state/settings'
 import { Capacitor } from '@capacitor/core'
 import { isAsrSupported, isSecureContextOk, startAsr, type AsrHandlers, type AsrSession } from '@/lib/voice/asr'
@@ -489,6 +490,11 @@ export async function ingest(rawText: string): Promise<void> {
     logLine('CHOICE: not understood — asking again')
   }
 
+  // Answers given during a conversational turn still update the structured
+  // complaint state (provider, consumer number, amounts).
+  const chatFields = extractFields(text, state().fields)
+  state().setFields(chatFields)
+
   // A direct answer to the question we just asked is the answer, even when it
   // names no problem ("teen din", "3 days"). Otherwise the hard gate below
   // reads it as conversation and the turn never advances.
@@ -661,6 +667,9 @@ export async function ingest(rawText: string): Promise<void> {
   store.setTranscript(transcript)
   const mergedMissing = computeMissing(merged)
   store.setExtraction(merged, mergedMissing)
+  const nextFields = extractFields(text, store.fields)
+  store.setFields(nextFields)
+  logLine(`FIELDS: ${describeFields(nextFields) || 'none yet'}`)
 
   await new Promise((resolve) => window.setTimeout(resolve, 420))
 
@@ -766,6 +775,7 @@ export async function dispatchChannel(choice: ChannelChoice): Promise<void> {
     // The composer opens with the whole draft, not just the description, so the
     // citizen can send it as-is or edit it in Gmail / Mail.
     const lines = [
+      describeFields(store.fields),
       draft?.problem ? `${draft.problem}${draft.location ? ` — ${draft.location}` : ''}` : '',
       draft?.description ?? '',
       draft?.durationDays ? `Duration: ${draft.durationDays} day(s)` : '',

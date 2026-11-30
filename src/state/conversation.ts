@@ -29,6 +29,8 @@ interface ConversationState {
   transcript: string
   interim: string
   extraction: Extraction | null
+  /** Structured complaint data extracted from the conversation. */
+  fields: import('@/lib/complaint/fields').ComplaintFields
   missing: MissingField[]
   question: MissingField | null
   asked: MissingField[]
@@ -53,6 +55,7 @@ interface ConversationState {
   addTurn: (role: Turn['role'], text: string) => void
   clearTurns: () => void
   setExtraction: (extraction: Extraction, missing: MissingField[]) => void
+  setFields: (fields: import('@/lib/complaint/fields').ComplaintFields) => void
   setTranscript: (transcript: string) => void
   setQuestion: (question: MissingField | null, asked: MissingField[]) => void
   setPendingConfirm: (pending: boolean) => void
@@ -72,6 +75,8 @@ export const useConversation = create<ConversationState>((set) => ({
   transcript: '',
   interim: '',
   extraction: null,
+  fields: { provider:null, consumerNumber:null, location:null, previousBill:null, currentBill:null, issue:null, cycle:null, mobile:null, documents:[] },
+  setFields: (fields) => set({ fields }),
   missing: [],
   question: null,
   asked: [],
@@ -92,6 +97,7 @@ export const useConversation = create<ConversationState>((set) => ({
       transcript: '',
       interim: '',
       extraction: null,
+    fields: { provider:null, consumerNumber:null, location:null, previousBill:null, currentBill:null, issue:null, cycle:null, mobile:null, documents:[] },
       missing: [],
       question: null,
       asked: [],

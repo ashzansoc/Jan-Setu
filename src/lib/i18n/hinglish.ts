@@ -705,7 +705,7 @@ export const hinglish: Dictionary = {
     micUnavailable: 'Is browser mein awaaz available nahi hai. Chrome ya Safari try karein, ya likhkar batayein.',
     voiceUnavailable: 'Voice service se contact nahi ho saka. Connection check karein aur phir try karein, ya likhkar batayein.',
     insecure: 'Awaaz ke liye secure connection chahiye. Jansetu ko https ya localhost par kholein.',
-    micBusy: 'Microphone kisi aur app mein busy hai. Use band karein aur phir try karein.',
+    micBusy: 'Microphone ek pal ke liye busy tha. Ek second baad phir try karein.',
     generic: 'Kuch galat ho gaya. Kripya phir try karein.',
     emptySpeech: 'Main samajh nahi paaya. Thoda paas se ek baar phir bolein.',
     noNetwork: 'Aap offline lag rahe hain. Shikayat is device par draft ke roop mein save ho gayi.',

@@ -704,7 +704,7 @@ export const en = {
     micUnavailable: 'Voice input is not available in this browser. Try Chrome or Safari, or type instead.',
     voiceUnavailable: 'The voice service could not be reached. Check your connection and try again, or type instead.',
     insecure: 'Voice needs a secure connection. Open Jansetu on https or localhost.',
-    micBusy: 'The microphone is busy in another app. Close it and try again.',
+    micBusy: 'The microphone was busy for a moment. Give it a second, then try again.',
     generic: 'Something went wrong. Please try again.',
     emptySpeech: "I didn't catch that. Try once more, a little closer to the microphone.",
     noNetwork: 'You appear to be offline. The complaint was saved as a draft on this device.',

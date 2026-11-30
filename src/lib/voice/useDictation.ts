@@ -54,10 +54,14 @@ export function useDictation(options: {
     setInterim('')
     setListening(true)
 
-    void startLevels((value) => setLevel(value)).then((session) => {
-      if (session.live) levelsRef.current = session
-      else session.stop()
-    })
+    // Only open a meter stream when the recogniser is not holding the mic —
+   // two getUserMedia calls on one device is what surfaces as "busy".
+    if (!isAsrSupported() || isNativeAsrSupported()) {
+      void startLevels((value) => setLevel(value)).then((session) => {
+        if (session.live) levelsRef.current = session
+        else session.stop()
+      })
+    }
 
     const handlers: AsrHandlers = {
       onInterim: (text) => setInterim(text),

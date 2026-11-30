@@ -19,7 +19,7 @@ import {
   type RecorderSession,
 } from '@/lib/voice/recorder-asr'
 import { isElevenLabsActive, loadVoiceConfig } from '@/services/elevenlabs'
-import { startLevels, type LevelSession } from '@/lib/voice/levels'
+import { type LevelSession } from '@/lib/voice/levels'
 import { cancelSpeech, speak } from '@/lib/voice/tts'
 import { isElevenLabsSpeaking } from '@/services/elevenlabs/tts'
 import { isWhisperSttActive } from '@/services/openrouter/stt'
@@ -263,17 +263,10 @@ export async function beginListening(): Promise<void> {
   // transcript but let the next listen re-detect in the new language.
   const lang = switched ? speechLang() : (store.extraction?.speechLang ?? speechLang())
 
-  // Only the Web Speech path needs a separate capture stream for the meter. The
-  // recorder has its own analyser, and the native recogniser drives the orb from
-  // its own audio tap —a second getUserMedia stream on iOS fights the native
-  // session and leaves the recogniser with silence.
-  if (!levelSession && useWebSpeech) {
-    void startLevels((value) => useAudioLevel.getState().setLevel(value)).then((session) => {
-      // Only keep it if we are still listening by the time permission resolves.
-      if (useConversation.getState().phase === 'listening') levelSession = session
-      else session.stop()
-    })
-  }
+  // No second capture stream for the meter. The recorder and the native
+  // recogniser both expose their own level, and opening another getUserMedia
+  // while Web Speech holds the mic is what produced "microphone is busy" on
+  // machines that refuse a shared device. The orb falls back to its CSS pulse.
 
   const beginRecorderTurn = () => {
     recorderSession = startRecorderAsr({

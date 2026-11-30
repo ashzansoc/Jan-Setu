@@ -26,6 +26,7 @@ import { PlacesScreen } from '@/screens/PlacesScreen'
 import { PortalLoginScreen } from '@/screens/PortalLoginScreen'
 import { AssistedFilingScreen } from '@/screens/AssistedFilingScreen'
 import { BottomNav } from '@/components/BottomNav'
+import { DebugLogPanel } from '@/components/DebugLogPanel'
 import { useSettings } from '@/state/settings'
 import { useComplaints } from '@/state/complaints'
 import { bindNavigate, stopCapture, restartTurnForLanguage } from '@/lib/flow'
@@ -192,6 +193,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Shell />
+      <DebugLogPanel />
     </BrowserRouter>
   )
 }

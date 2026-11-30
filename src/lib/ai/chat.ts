@@ -1,4 +1,5 @@
 import { API_BASE } from '@/lib/api-base'
+import { traceLlm } from './observability'
 
 /**
  * Conversational replies.
@@ -37,6 +38,7 @@ export async function conversationalReply(
 
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), 12000)
+  const started = performance.now()
   try {
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
@@ -55,15 +57,28 @@ export async function conversationalReply(
         ],
       }),
     })
-    if (!response.ok) return null
+    if (!response.ok) {
+      traceLlm({ provider: 'openrouter', model: MODEL, ms: performance.now() - started, status: `http-${response.status}` })
+      return null
+    }
     const payload = (await response.json()) as {
       choices?: Array<{ message?: { content?: unknown } }>
+      usage?: { prompt_tokens?: number; completion_tokens?: number }
     }
     const content = payload.choices?.[0]?.message?.content
     if (typeof content !== 'string') return null
     const trimmed = content.trim()
+    traceLlm({
+      provider: 'openrouter',
+      model: MODEL,
+      ms: performance.now() - started,
+      status: 'ok',
+      inTokens: payload.usage?.prompt_tokens,
+      outTokens: payload.usage?.completion_tokens,
+    })
     return trimmed || null
   } catch {
+    traceLlm({ provider: 'openrouter', model: MODEL, ms: performance.now() - started, status: 'error' })
     return null
   } finally {
     window.clearTimeout(timer)

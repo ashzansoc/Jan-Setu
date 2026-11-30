@@ -1,4 +1,5 @@
 import { API_BASE } from '@/lib/api-base'
+import { traceLlm } from './observability'
 
 /**
  * The routing decision: is the citizen talking, or asking for work to be done —
@@ -60,6 +61,7 @@ export async function decideRoute(
 
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), 20000)
+  const started = performance.now()
   try {
     const response = await fetch(DECIDER_URL, {
       method: 'POST',
@@ -76,9 +78,13 @@ export async function decideRoute(
         },
       }),
     })
-    if (!response.ok) return fallbackDecision
+    if (!response.ok) {
+      traceLlm({ provider: 'openrouter', model: DECIDER_MODEL, ms: performance.now() - started, status: `http-${response.status}` })
+      return fallbackDecision
+    }
 
     const payload = (await response.json()) as unknown
+    traceLlm({ provider: 'openrouter', model: DECIDER_MODEL, ms: performance.now() - started, status: 'ok' })
     const conversation = readAnswer(payload, 'conversation')
     const email = readAnswer(payload, 'email')
     const browser = readAnswer(payload, 'browser')

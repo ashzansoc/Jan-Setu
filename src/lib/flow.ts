@@ -678,7 +678,9 @@ export async function ingest(rawText: string): Promise<void> {
   }
 
   if (!merged.location) {
-    store.setError('emptySpeech')
+    // Never dead-end a problem statement: research can still identify the
+  // authority, and the channel step asks for the area if it is needed.
+    await researchAndOffer(merged)
     return
   }
 

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { IconArrowRight, IconPencil } from '@tabler/icons-react'
 import { ScreenShell } from '@/components/layout/ScreenShell'
+import { offerChannel } from '@/lib/flow'
 import { Button } from '@/components/ui/Button'
 import { useConversation } from '@/state/conversation'
 import { useDict, useUiLang } from '@/lib/i18n'
@@ -152,6 +153,12 @@ export function UnderstandScreen() {
         className="safe-x mt-5"
         style={{ paddingBottom: 'calc(8px + env(safe-area-inset-bottom))' }}
       >
+        <div className="mb-2.5">
+          <Button full size="lg" onClick={offerChannel} iconRight={<IconArrowRight size={18} stroke={2.4} />}>
+            {d.channel.selectTitle}
+          </Button>
+        </div>
+
         <Button
           full
           size="lg"

@@ -696,6 +696,15 @@ async function researchAndOffer(extraction: Extraction): Promise<void> {
   await beginListening()
 }
 
+/** Opens the portal / email / both step on demand (review screen button). */
+export function offerChannel(): void {
+  const store = state()
+  if (!store.extraction) return
+  store.setPendingChoice(true)
+  store.setPendingConfirm(false)
+  navigate?.('/channel')
+}
+
 /** Carries out the chosen channel and records the draft. */
 export async function dispatchChannel(choice: ChannelChoice): Promise<void> {
   const store = state()

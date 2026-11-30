@@ -258,6 +258,7 @@ export function startRecorderAsr(options: {
 
   const closeSegment = async (reason: 'silence' | 'max' | 'stop' = 'stop') => {
     if (stopped) return
+    console.info(`[jansetu stt] segment close (${reason})`)
     clearTimers()
     const blob = new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' })
     chunks = []
@@ -359,6 +360,7 @@ export function startRecorderAsr(options: {
       }
 
       handlers.onStart?.()
+      console.info('[jansetu stt] mic open')
       startSegment()
     } catch (error) {
       handlers.onError?.(mapMediaError(error))

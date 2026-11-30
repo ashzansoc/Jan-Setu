@@ -133,6 +133,7 @@ export function startStreamingAsr(options: {
     socket = new WebSocket(url)
 
     socket.onopen = () => {
+      console.info('[jansetu stt] socket open')
       attempts = 0
       handlers.onStart?.()
     }
@@ -145,6 +146,7 @@ export function startStreamingAsr(options: {
         return
       }
       if (payload.event === 'transcript.partial') {
+        console.info('[jansetu stt] partial')
         const text = payload.transcript ?? payload.text ?? ''
         if (text) {
           lastPartial = text
@@ -153,6 +155,7 @@ export function startStreamingAsr(options: {
         return
       }
       if (payload.event === 'transcript.final') {
+        console.info('[jansetu stt] final')
         const text = payload.transcript ?? payload.text ?? ''
         if (!text || text === lastFinal) return
         lastFinal = text

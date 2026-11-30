@@ -331,6 +331,16 @@ export async function beginListening(): Promise<void> {
     })
   }
 
+  // If capture never actually starts (mic still releasing from the previous
+  // turn), do not leave the UI on "tap to finish" forever.
+  window.setTimeout(() => {
+    if (useConversation.getState().phase !== 'listening') return
+    if (recorderSession || streamSession || asrSession || levelSession) return
+    state().setPhase('idle')
+    state().setInterim('')
+    logLine('LISTEN: no capture started — reset to idle')
+  }, 4000)
+
   if (useStreaming) {
     streamSession = startStreamingAsr({
       lang,
@@ -575,7 +585,7 @@ export async function ingest(rawText: string): Promise<void> {
           window.setTimeout(() => resume(attempt + 1), 400)
           return
         }
-        void beginListening()
+        window.setTimeout(() => void beginListening(), 500)
       }
       resume(0)
     }

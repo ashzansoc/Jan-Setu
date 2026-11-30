@@ -1,6 +1,7 @@
 import type { Extraction } from '@/lib/ai/engine'
 import { resolveDepartment } from '@/lib/complaints/departments'
 import { webSearch } from '@/services/tavily/search'
+import { findAuthority } from './authority-directory'
 
 /**
  * Works out who can actually fix the citizen's problem, and how to reach them.
@@ -90,12 +91,16 @@ export async function researchAuthority(extraction: Extraction): Promise<Researc
   const confirmsDepartment = haystack.toLowerCase().includes(department.jurisdiction.toLowerCase())
   const authority = confirmsDepartment ? department.jurisdiction : department.jurisdiction
 
+  // A curated entry may supply the portal when the search was noisy. An email
+  // is only used when the directory has a verified one — never a guess.
+  const curated = findAuthority(authority)
+  const finalPortal = portalUrl ?? curated?.portal ?? null
   return {
     authority,
     summary: found.answer ?? found.results[0]?.content?.slice(0, 160) ?? '',
-    portalUrl,
-    email,
-    verified: Boolean(portalUrl),
+    portalUrl: finalPortal,
+    email: email ?? curated?.email ?? null,
+    verified: Boolean(finalPortal) || Boolean(curated?.verified),
     query,
   }
 }

@@ -91,5 +91,11 @@
       </array>
     </dict>
   </array>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <!-- Debug builds talk to the dev API over plain HTTP on the LAN. -->
+    <key>NSAllowsArbitraryLoads</key>
+    <true/>
+  </dict>
 </dict>
 </plist>

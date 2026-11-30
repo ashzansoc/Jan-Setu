@@ -84,9 +84,11 @@ export function startStreamingAsr(options: {
   let clipped = false
   let quietFrames = 0
   let qualityLogged = false
+  let endTimer: number | undefined
 
   const teardown = () => {
     if (reconnectTimer !== undefined) window.clearTimeout(reconnectTimer)
+    if (endTimer !== undefined) window.clearTimeout(endTimer)
     try {
       processor?.disconnect()
       source?.disconnect()
@@ -156,6 +158,20 @@ export function startStreamingAsr(options: {
         lastFinal = text
         finalText = text
         handlers.onFinal?.(text)
+        if (endTimer !== undefined) window.clearTimeout(endTimer)
+        endTimer = window.setTimeout(() => finish('user'), 700)
+        return
+      }
+      if (payload.event === 'vad.speech_start') {
+        if (endTimer !== undefined) window.clearTimeout(endTimer)
+        endTimer = undefined
+        return
+      }
+      if (payload.event === 'vad.speech_end') {
+        // The speaker paused: give the final transcript a moment, then close the
+        // mic and process instead of listening to room noise.
+        if (endTimer !== undefined) window.clearTimeout(endTimer)
+        endTimer = window.setTimeout(() => finish('user'), 1800)
         return
       }
       if (payload.event === 'error') {

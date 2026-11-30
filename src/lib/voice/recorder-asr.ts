@@ -245,7 +245,7 @@ export function startRecorderAsr(options: {
     }
   }
 
-  const closeSegment = async () => {
+  const closeSegment = async (reason: 'silence' | 'max' | 'stop' = 'stop') => {
     if (stopped) return
     clearTimers()
     const blob = new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' })
@@ -256,7 +256,7 @@ export function startRecorderAsr(options: {
 
     // Silence is not sent — the model would invent words for it.
     if (!hadSpeech || blob.size < 1200) {
-      if (stopping) finish('user')
+      if (stopping || reason === 'silence') finish('user')
       else startSegment()
       return
     }
@@ -277,13 +277,16 @@ export function startRecorderAsr(options: {
       segments.push(text)
       publish()
     }
-    if (stopping) finish('user')
+    // A silence close means the speaker is done: finish the turn so the mic
+    // goes off and the text is processed. A max-length close just rolls on.
+    if (stopping || reason === 'silence') finish('user')
     else startSegment()
   }
 
   const armSilence = () => {
     if (silenceTimer !== undefined) window.clearTimeout(silenceTimer)
     silenceTimer = window.setTimeout(() => {
+      // Silence ends the turn, not just the segment: close the mic and process.
       if (recorder && recorder.state !== 'inactive') recorder.stop()
     }, silenceMs)
   }

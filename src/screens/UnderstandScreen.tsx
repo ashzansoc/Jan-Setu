@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { IconArrowRight, IconPencil } from '@tabler/icons-react'
 import { ScreenShell } from '@/components/layout/ScreenShell'
-import { offerChannel } from '@/lib/flow'
+import { dispatchChannel, offerChannel } from '@/lib/flow'
 import { Button } from '@/components/ui/Button'
 import { useConversation } from '@/state/conversation'
 import { useDict, useUiLang } from '@/lib/i18n'
@@ -21,6 +21,7 @@ export function UnderstandScreen() {
   const extraction = useConversation((s) => s.extraction)
   const question = useConversation((s) => s.question)
   const updateDraft = useConversation((s) => s.updateDraft)
+  const pendingChoice = useConversation((s) => s.pendingChoice)
 
   useEffect(() => {
     if (!draft) navigate('/', { replace: true })
@@ -148,6 +149,26 @@ export function UnderstandScreen() {
           />
         </div>
       </div>
+
+      {pendingChoice && (
+        <div className="safe-x mt-5 rounded-card border border-line bg-surface p-4 shadow-card">
+          <p className="text-[0.8125rem] font-bold text-ink">{d.channel.selectTitle}</p>
+          <div className="mt-3 flex flex-col gap-2">
+            {(['portal', 'mail', 'both'] as const).map((choice) => (
+              <Button
+                key={choice}
+                full
+                size="lg"
+                onClick={() => void dispatchChannel(choice)}
+                iconRight={<IconArrowRight size={18} stroke={2.4} />}
+              >
+                {d.channel.options[choice].title}
+              </Button>
+            ))}
+          </div>
+          <p className="mt-2 text-[0.6875rem] text-muted">{d.channel.question}</p>
+        </div>
+      )}
 
       <div
         className="safe-x mt-5"

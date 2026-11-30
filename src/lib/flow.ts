@@ -684,9 +684,8 @@ async function researchAndOffer(extraction: Extraction): Promise<void> {
   store.setQuestion(null, store.asked)
   store.setPhase('clarifying')
 
-  // Show the three channels while the question is still being heard, so the
-  // citizen can answer by touch or by voice.
-  navigate?.('/channel')
+  // The three channels are rendered inline on the review screen. Navigating to
+  // a separate route remounted the app and dropped the in-memory conversation.
 
   lastSpoken = { text: spoken, at: Date.now() }
   await speak(spoken, { lang: extraction.speechLang, rate: useSettings.getState().voiceSpeed })
@@ -702,7 +701,6 @@ export function offerChannel(): void {
   if (!store.extraction) return
   store.setPendingChoice(true)
   store.setPendingConfirm(false)
-  navigate?.('/channel')
 }
 
 /** Carries out the chosen channel and records the draft. */

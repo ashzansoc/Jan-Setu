@@ -12,6 +12,7 @@ import { useSettings } from '@/state/settings'
 import { Capacitor } from '@capacitor/core'
 import { isAsrSupported, isSecureContextOk, startAsr, type AsrHandlers, type AsrSession } from '@/lib/voice/asr'
 import { isNativeAsrSupported, startNativeAsr } from '@/lib/voice/native-asr'
+import { isStreamingSupported, startStreamingAsr } from '@/lib/voice/stream-asr'
 import {
   startRecorderAsr,
   isRecorderSupported,
@@ -28,6 +29,7 @@ import { CATEGORY_LABEL, type UiLang } from '@/lib/complaints/types'
 import { CATEGORY_LEXICON } from '@/lib/ai/lexicon'
 import { forPastDuration } from '@/lib/format'
 import { dictFor } from '@/lib/i18n'
+import { API_BASE } from '@/lib/api-base'
 import { decideRoute } from '@/lib/ai/decide'
 import { conversationalReply } from '@/lib/ai/chat'
 import { logLine } from '@/lib/log'
@@ -44,6 +46,8 @@ import { Browser } from '@capacitor/browser'
 let asrSession: AsrSession | null = null
 /** Used where the Web Speech API does not exist (the packaged iOS app). */
 let recorderSession: RecorderSession | null = null
+/** Realtime streaming session (Sarvam over the backend socket). */
+let streamSession: AsrSession | null = null
 let levelSession: LevelSession | null = null
 let navigate: ((to: string) => void) | null = null
 let pendingFinal = ''
@@ -192,6 +196,8 @@ function stopAsr() {
   asrSession = null
   recorderSession?.stop()
   recorderSession = null
+  streamSession?.abort()
+  streamSession = null
 }
 
 export function stopEverything(): void {
@@ -242,7 +248,10 @@ export async function beginListening(): Promise<void> {
   // With no transcription service reachable, fall back to the device's own
   // recogniser so a packaged app can still take a spoken turn offline.
   const useNativeAsr = native && !useRecorder && isNativeAsrSupported()
-  if (!useWebSpeech && !useRecorder && !useNativeAsr) {
+  // Realtime streaming wins when a backend is configured: genuine partials
+  // while the citizen speaks. The REST segment recorder is the fallback.
+  const useStreaming = Boolean(API_BASE) && isStreamingSupported() && !useWebSpeech
+  if (!useWebSpeech && !useRecorder && !useNativeAsr && !useStreaming) {
     // Distinguish "this browser cannot record" from "the voice service could
     // not be reached", so the message tells the citizen what to do next.
     state().setError(isRecorderSupported() || isNativeAsrSupported() ? 'voiceUnavailable' : 'micUnavailable')
@@ -320,6 +329,52 @@ export async function beginListening(): Promise<void> {
         },
       },
     })
+  }
+
+  if (useStreaming) {
+    streamSession = startStreamingAsr({
+      lang,
+      mode: 'codemix',
+      onLevel: (level) => useAudioLevel.getState().setLevel(level),
+      handlers: {
+        onStart: () => {},
+        onInterim: (text) => {
+          if (useConversation.getState().phase === 'listening') {
+            useConversation.getState().setInterim(text)
+          }
+        },
+        onFinal: (text) => {
+          pendingFinal = text
+        },
+        onError: (code) => {
+          // A socket that cannot open is not the end: the REST segment path
+          // still works, so take the turn there.
+          if (code === 'network') {
+            streamSession = null
+            logLine('STREAM: falling back to REST segments')
+            beginRecorderTurn()
+            return
+          }
+          state().setError(code === 'denied' ? 'micDenied' : code === 'unavailable' ? 'micNotFound' : 'generic', code)
+        },
+        onEnd: (reason) => {
+          streamSession = null
+          const text = pendingFinal.trim()
+          pendingFinal = ''
+          if (useConversation.getState().phase !== 'listening') return
+          if (reason === 'error') return
+          if (!text || isSelfEcho(text)) {
+            if (useConversation.getState().errorKey === null) {
+              state().setPhase('idle')
+              state().setInterim('')
+            }
+            return
+          }
+          void ingest(text)
+        },
+      },
+    })
+    return
   }
 
   if (useRecorder) {

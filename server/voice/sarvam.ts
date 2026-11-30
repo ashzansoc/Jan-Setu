@@ -35,7 +35,7 @@ export function sarvamSttModel(): string {
  * Transcribe one audio segment. Returns null for an empty result — the caller
  * must never turn that into invented text.
  */
-export async function transcribeSegment(file: File, lang?: string): Promise<string | null> {
+export async function transcribeSegment(file: File, lang?: string, mode = 'transcribe'): Promise<string | null> {
   const key = apiKey()
   if (!key || file.size === 0) return null
 
@@ -45,7 +45,7 @@ export async function transcribeSegment(file: File, lang?: string): Promise<stri
   // Hindi pinned per requirement; saaras v4 still handles code-switched
   // English words inside Hindi speech.
   form.append('language_code', lang?.toLowerCase().startsWith('en') ? 'en-IN' : 'hi-IN')
-  form.append('mode', 'transcribe')
+  form.append('mode', mode === 'codemix' ? 'codemix' : 'transcribe')
   form.append('keyterms', JSON.stringify(KEYTERMS))
 
   const response = await fetch(ENDPOINT, {

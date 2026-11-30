@@ -14,6 +14,7 @@ const args = process.argv.slice(2)
 const limit = Number(args[args.indexOf('--limit') + 1] ?? 0) || 0
 const apiArg = args[args.indexOf('--api') + 1]
 const API = apiArg ?? process.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8787'
+const MODE = args[args.indexOf('--mode') + 1] ?? 'transcribe'
 const DIR = join(process.cwd(), 'tests', 'audio')
 const REPORT = join(process.cwd(), 'reports', 'stt-eval.json')
 
@@ -55,16 +56,38 @@ function semanticAccuracy(reference, hypothesis) {
   return hits / ref.length
 }
 
+function cer(reference, hypothesis) {
+  const ref = normalise(reference).replace(/\s/g, '')
+  const hyp = normalise(hypothesis).replace(/\s/g, '')
+  if (!ref.length) return hyp.length ? 1 : 0
+  return levenshtein(ref, hyp) / ref.length
+}
+
+function exactMatch(reference, hypothesis) {
+  return normalise(reference) === normalise(hypothesis) ? 1 : 0
+}
+
+/** Share of a curated confusable-word list that came out right. */
+const CRITICAL = ['mereko', 'sun', 'samajh', 'bijli', 'naali', 'shikayat', 'paani', 'kachra']
+function criticalAccuracy(reference, hypothesis) {
+  const ref = normalise(reference).split(' ').filter(Boolean)
+  const hyp = new Set(normalise(hypothesis).split(' ').filter(Boolean))
+  const targets = ref.filter((token) => CRITICAL.includes(token))
+  if (!targets.length) return 1
+  return targets.filter((token) => hyp.has(token)).length / targets.length
+}
+
 function percentile(values, p) {
   if (!values.length) return 0
   const sorted = [...values].sort((a, b) => a - b)
   return sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))]
 }
 
-async function transcribe(file, lang) {
+async function transcribe(file, lang, mode) {
   const form = new FormData()
   form.append('file', new Blob([await readFile(file)]), file.split('/').pop())
   form.append('lang', lang)
+  form.append('mode', mode)
   const started = performance.now()
   const response = await fetch(`${API}/api/stt`, { method: 'POST', body: form })
   const elapsed = performance.now() - started
@@ -87,8 +110,8 @@ async function main() {
   const results = []
   for (const row of rows) {
     try {
-      const { text, ms } = await transcribe(join(DIR, row.file), 'hi-IN')
-      results.push({ file: row.file, reference: row.reference, hypothesis: text, ms, wer: wer(row.reference, text), semantic: semanticAccuracy(row.reference, text) })
+      const { text, ms } = await transcribe(join(DIR, row.file), 'hi-IN', MODE)
+      results.push({ file: row.file, reference: row.reference, hypothesis: text, ms, wer: wer(row.reference, text), cer: cer(row.reference, text), exact: exactMatch(row.reference, text), critical: criticalAccuracy(row.reference, text), semantic: semanticAccuracy(row.reference, text) })
     } catch (error) {
       results.push({ file: row.file, reference: row.reference, hypothesis: '', ms: 0, wer: 1, semantic: 0, error: error.message })
     }
@@ -97,8 +120,13 @@ async function main() {
   const avgWer = results.reduce((sum, r) => sum + r.wer, 0) / (results.length || 1)
   const avgSemantic = results.reduce((sum, r) => sum + r.semantic, 0) / (results.length || 1)
   const latencies = results.map((r) => r.ms).filter((ms) => ms > 0)
+  const avg = (key) => results.reduce((sum, r) => sum + (r[key] ?? 0), 0) / (results.length || 1)
   const summary = {
     clips: results.length,
+    mode: MODE,
+    cer: Number(avg('cer').toFixed(4)),
+    exactMatch: Number(avg('exact').toFixed(4)),
+    criticalWordAccuracy: Number(avg('critical').toFixed(4)),
     wer: Number(avgWer.toFixed(4)),
     semanticAccuracy: Number(avgSemantic.toFixed(4)),
     latencyMs: { p50: Math.round(percentile(latencies, 50)), p95: Math.round(percentile(latencies, 95)) },

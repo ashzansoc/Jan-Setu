@@ -23,6 +23,8 @@ import {
   isVoiceConfigured,
 } from './voice/elevenlabs.js'
 import { isSarvamSttConfigured, transcribeSegment } from './voice/sarvam.js'
+import { bridgeStream } from './voice/sarvam-stream.js'
+import { WebSocketServer } from 'ws'
 import { reverseGeocode } from './geo/reverse.js'
 import { ORGANISATIONS } from './action/org-registry.js'
 import { discover, toPublicOrganisation } from './action/discover.js'
@@ -540,9 +542,10 @@ app.post('/api/stt', async (c) => {
   if (file.size === 0) return c.json({ ok: true, text: '' })
 
   const lang = typeof form.lang === 'string' ? form.lang : undefined
+  const mode = typeof form.mode === 'string' ? form.mode : 'transcribe'
 
   try {
-    const text = await transcribeSegment(file, lang)
+    const text = await transcribeSegment(file, lang, mode)
     return c.json({ ok: true, text: text ?? '' })
   } catch (error) {
     const reason = error instanceof Error ? error.message.slice(0, 200) : 'stt-failed'
@@ -552,7 +555,7 @@ app.post('/api/stt', async (c) => {
 
 const port = Number(process.env.PORT ?? 8787)
 
-serve({ fetch: app.fetch, port }, (info) => {
+const httpServer = serve({ fetch: app.fetch, port }, (info) => {
   console.log(`[jansetu api] listening on http://127.0.0.1:${info.port}`)
   console.log(
     `[jansetu api] model step: ${isLlmConfigured() ? 'enabled' : 'disabled (local engine will be used)'}`,
@@ -560,4 +563,33 @@ serve({ fetch: app.fetch, port }, (info) => {
   console.log(
     `[jansetu api] voice: ${isVoiceConfigured() ? `elevenlabs (${voiceConfig().voiceId})` : 'not-configured (Web Speech fallback)'}`,
   )
+})
+
+// --- Realtime speech-to-text socket -----------------------------------------
+// The browser cannot set Sarvam's API-key header, so the app connects here and
+// this process holds the key. See server/voice/sarvam-stream.ts.
+const wss = new WebSocketServer({ noServer: true })
+
+httpServer.on('upgrade', (req, socket, head) => {
+  let pathname = ''
+  try {
+    pathname = new URL(req.url ?? '/', 'http://localhost').pathname
+  } catch {
+    /* malformed request */
+  }
+  if (pathname !== '/ws/stt') {
+    socket.destroy()
+    return
+  }
+  wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req))
+})
+
+wss.on('connection', (ws, req) => {
+  let mode = 'codemix'
+  try {
+    mode = new URL(req.url ?? '/', 'http://localhost').searchParams.get('mode') ?? 'codemix'
+  } catch {
+    /* default */
+  }
+  bridgeStream(ws, mode)
 })

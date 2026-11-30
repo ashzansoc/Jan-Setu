@@ -5,7 +5,12 @@
  * so text is chunked at sentence boundaries and spoken in sequence.
  */
 
-import { cancelElevenLabsSpeech, isElevenLabsActive, speakWithElevenLabs } from '@/services/elevenlabs'
+import {
+  cancelElevenLabsSpeech,
+  isElevenLabsActive,
+  loadVoiceConfig,
+  speakWithElevenLabs,
+} from '@/services/elevenlabs'
 import { cancelSarvamSpeech, isSarvamActive, speakWithSarvam } from '@/services/sarvam/tts'
 
 export function isTtsSupported(): boolean {
@@ -107,6 +112,11 @@ export function cancelSpeech(): void {
 
 /** Resolves when speaking finishes or is cancelled. Never rejects. */
 export async function speak(text: string, options: SpeakOptions): Promise<void> {
+  // The capability probe is asynchronous. Without this await the first
+  // utterance of a session — the greeting — can fire before it resolves and
+  // fall back to the robotic Web Speech voice.
+  if (!isElevenLabsActive() && !isSarvamActive()) await loadVoiceConfig()
+
   // ElevenLabs is the primary voice; Sarvam covers builds without a key. The
   // provider is chosen once per turn — switching mid-app is the bug the user
   // reported — so a failure ends the turn rather than changing voice.

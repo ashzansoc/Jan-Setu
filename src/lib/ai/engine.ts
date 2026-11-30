@@ -25,7 +25,7 @@ export interface Extraction {
   speechLang: SpeechLang
 }
 
-export type MissingField = 'category' | 'location'
+export type MissingField = 'category' | 'location' | 'duration'
 
 export interface EngineResult {
   extraction: Extraction
@@ -291,6 +291,10 @@ export function computeMissing(extraction: Extraction): MissingField[] {
   }
   if (!extraction.location || extraction.locationConfidence < 0.55) {
     missing.push('location')
+  }
+  // "Since how many days?" is the one detail citizens most often leave out.
+  if (!extraction.durationDays) {
+    missing.push('duration')
   }
   return missing
 }

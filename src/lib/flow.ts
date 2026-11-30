@@ -8,6 +8,7 @@ import {
 import { analyzeInput } from '@/lib/ai/remote'
 import { useConversation, useAudioLevel } from '@/state/conversation'
 import { useComplaints, draftFromExtraction } from '@/state/complaints'
+import { usePlaces } from '@/state/places'
 import { useSettings } from '@/state/settings'
 import { Capacitor } from '@capacitor/core'
 import { isAsrSupported, isSecureContextOk, startAsr, type AsrHandlers, type AsrSession } from '@/lib/voice/asr'
@@ -615,6 +616,16 @@ export async function ingest(rawText: string): Promise<void> {
   // If we just asked "which area is this?", the answer *is* the location —
   // whatever words the citizen used. Taking them at their word is the honest
   // reading; inventing one from a sentence is not.
+  // The onboarding already saved the citizen's home area. Use it instead of
+  // asking for an address they have already given.
+  if (!merged.location) {
+    const home = usePlaces.getState().places.find((place) => place.isDefault) ?? usePlaces.getState().places[0]
+    if (home?.locality) {
+      merged.location = home.locality
+      merged.locationConfidence = 0.6
+    }
+  }
+
   const askedFor = store.question
   if (askedFor === 'location' && (!merged.location || merged.locationConfidence < 0.55)) {
     const cleaned = text.replace(/[.,।!?]+$/g, '').trim()

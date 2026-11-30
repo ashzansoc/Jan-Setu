@@ -489,10 +489,15 @@ export async function ingest(rawText: string): Promise<void> {
     const spoken = speechLang()
     const replyLang: UiLang =
       /[\u0900-\u097F]/.test(text) || HINDI_WORD.test(collapseRepeats(text)) ? 'hi' : 'en'
-    // Answer the actual question; the canned line is only a fallback.
+    // Answer the actual question; the canned line is only a fallback. A model
+    // that repeats its previous line verbatim is a loop, not an answer — drop
+    // it rather than speaking the same sentence again.
+    const previousReply = [...state().turns].reverse().find((turn) => turn.role === 'assistant')?.text
+    const generated = await conversationalReply(text, thread || undefined, replyLang)
     const reply =
-      (await conversationalReply(text, thread || undefined, replyLang)) ??
-      dictFor(replyLang).conversational.reply
+      generated && generated.trim() !== previousReply?.trim()
+        ? generated
+        : dictFor(replyLang).conversational.reply
     state().addTurn('user', text)
     state().addTurn('assistant', reply)
     state().setInterim('')

@@ -589,7 +589,9 @@ httpServer.on('upgrade', (req, socket, head) => {
     socket.destroy()
     return
   }
-  if (!allowRequest(clientIdFrom(req.headers['x-forwarded-for'] as string | undefined), 20, 5)) {
+  // Many citizens share one NAT/public IP, so the socket limit is generous and
+  // the real guard is MAX_WS_CONNECTIONS.
+  if (!allowRequest(clientIdFrom(req.headers['x-forwarded-for'] as string | undefined), 600, 120)) {
     socket.destroy()
     return
   }

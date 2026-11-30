@@ -1,6 +1,7 @@
 import { API_BASE, apiUrl } from '@/lib/api-base'
 import { transcribeBlobWhisper, isWhisperSttActive } from '@/services/openrouter/stt'
 import { transcribeBlobSarvam, isSarvamSttActive } from '@/services/sarvam/stt'
+import { validateTranscript } from './validate'
 
 /**
  * On-device speech recognition that works where the Web Speech API does not.
@@ -123,14 +124,6 @@ async function toWav(blob: Blob): Promise<Blob | null> {
     return null
   }
 }
-
-/**
- * Words that are almost always mishearings of a critical term. A transcript
- * containing one is re-transcribed once; the retry is used only if it removes
- * the flag — the app never substitutes a word by guesswork.
- */
-const RED_FLAGS = ['ud', 'billi', 'nali', 'sikayat', 'samundar']
-const hasRedFlag = (text: string) => RED_FLAGS.some((flag) => new RegExp(`\\b${flag}\\b`, 'i').test(text))
 
 /** Send one segment to the backend (preferred) or the direct provider. */
 async function transcribeSegment(blob: Blob, lang: string): Promise<string | null> {
@@ -268,12 +261,16 @@ export function startRecorderAsr(options: {
       return
     }
 
-    let text = await transcribeSegment(blob, lang)
-    // One re-transcribe of the same audio when the result looks like a
-    // mishearing; the retry wins only if it clears the flag.
-    if (text && hasRedFlag(text)) {
-      const retry = await transcribeSegment(blob, lang)
-      if (retry && !hasRedFlag(retry)) text = retry
+    const primary = await transcribeSegment(blob, lang)
+    let text = primary
+    if (primary) {
+      // Context-aware check; one re-transcribe, and the retry wins only when it
+      // clears the suspicion. Both versions are kept for the comparison log.
+      const result = await validateTranscript(primary, () => transcribeSegment(blob, lang))
+      text = result.text
+      if (result.rechecked) {
+        console.info(`[jansetu stt] rechecked: ${JSON.stringify(result.original)} → ${JSON.stringify(result.text)}`)
+      }
     }
     if (stopped) return
     if (text && !isNonSpeechTranscript(text)) {

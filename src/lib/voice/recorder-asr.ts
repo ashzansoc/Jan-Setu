@@ -15,6 +15,18 @@ import { validateTranscript } from './validate'
  * expect and avoids a container the provider may mis-parse.
  */
 
+let sharedContext: AudioContext | null = null
+
+function getAudioContext(): AudioContext | null {
+  if (sharedContext) return sharedContext
+  const Ctor =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!Ctor) return null
+  sharedContext = new Ctor()
+  return sharedContext
+}
+
 export type RecorderErrorCode = 'denied' | 'unavailable' | 'busy' | 'network' | 'empty'
 
 export interface RecorderHandlers {
@@ -191,10 +203,9 @@ export function startRecorderAsr(options: {
     analyserFrame = 0
     stream?.getTracks().forEach((track) => track.stop())
     stream = null
-    if (audioContext) {
-      void audioContext.close().catch(() => {})
-      audioContext = null
-    }
+    // The context is shared across turns; closing it each time is what left
+    // the device with no audio session for the next capture.
+    audioContext = null
   }
 
   const publish = () => handlers.onInterim?.(segments.join(' '))
@@ -293,39 +304,37 @@ export function startRecorderAsr(options: {
 
   void (async () => {
     try {
-      stream = await navigator.mediaDevices
-        .getUserMedia({
-          audio: {
-            channelCount: 1,
-            sampleRate: 16000,
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-        })
-        .catch(async () => {
-          await new Promise((resolve) => setTimeout(resolve, 450))
-          return navigator.mediaDevices.getUserMedia({
-            audio: {
-              channelCount: 1,
-              sampleRate: 16000,
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true,
-            },
-          })
-        })
+      const constraints = {
+        audio: {
+          channelCount: 1,
+          sampleRate: 16000,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      }
+      // The device may still be releasing the mic; retry with backoff rather
+      // than surfacing "busy" on a turn that is only a moment too early.
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(constraints)
+          break
+        } catch (error) {
+          const name = (error as { name?: string } | null)?.name
+          if (name !== 'NotReadableError' && name !== 'TrackStartError') throw error
+          await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)))
+        }
+      }
+      if (!stream) throw new Error('mic-busy')
 
       if (stopped) {
         cleanup()
         return
       }
 
-      const Ctor =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-      if (Ctor) {
-        audioContext = new Ctor()
+      const shared = getAudioContext()
+      if (shared) {
+        audioContext = shared
         const source = audioContext.createMediaStreamSource(stream)
         const analyser = audioContext.createAnalyser()
         analyser.fftSize = 512

@@ -271,6 +271,9 @@ export async function beginListening(): Promise<void> {
   const beginRecorderTurn = () => {
     recorderSession = startRecorderAsr({
       lang,
+      // A citizen pauses mid-sentence; cutting at 2.2s clipped words. Give the
+      // clip room to breathe — the silence check still ends the turn.
+      silenceMs: 3200,
       onLevel: (level) => useAudioLevel.getState().setLevel(level),
       handlers: {
         onFinal: (text) => {

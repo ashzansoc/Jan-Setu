@@ -1,5 +1,6 @@
 import { API_BASE, apiUrl } from '@/lib/api-base'
 import { transcribeBlobWhisper } from '@/services/openrouter/stt'
+import { isSarvamSttActive, transcribeBlobSarvam } from '@/services/sarvam/stt'
 
 /**
  * Speech recognition that works where the Web Speech API does not.
@@ -208,8 +209,12 @@ export function startRecorderAsr(options: {
         return
       }
     } else {
-      // No server: transcribe with Whisper through OpenRouter.
-      text = (await transcribeBlobWhisper(upload, lang)) ?? ''
+      // No server: prefer Sarvam (Indic-tuned, far better on Hindi than a
+      // generic Whisper endpoint), then fall back to Whisper.
+      text =
+        (isSarvamSttActive() ? await transcribeBlobSarvam(upload, lang) : null) ??
+        (await transcribeBlobWhisper(upload, lang)) ??
+        ''
       if (!text) {
         // A failed transcription is a service problem, not missing hardware —
         // reporting it as "no microphone" sent people hunting for a mic that

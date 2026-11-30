@@ -1,4 +1,6 @@
 import { API_BASE } from '@/lib/api-base'
+import { getRemoteConfig, fetchAndActivate } from 'firebase/remote-config'
+import { getFirebaseApp } from '@/lib/firebase/client'
 /**
  * Client-side view of the voice configuration.
  *
@@ -48,6 +50,30 @@ const FALLBACK: VoiceConfig = {
   issue: 'voice config unavailable',
 }
 
+let remoteKey: string | null = null
+
+/**
+ * The key can live in Firebase Remote Config instead of the bundle. The app
+ * fetches it at runtime, so the shipped JS contains no credential; anyone who
+ * can run the app can still read it, so treat it as obfuscation, not security.
+ */
+export async function getVoiceKey(): Promise<string> {
+  if (ENV_KEY) return ENV_KEY
+  if (remoteKey !== null) return remoteKey
+  try {
+    const rc = getRemoteConfig(getFirebaseApp())
+    rc.defaultConfig = { elevenlabs_api_key: '' }
+    await fetchAndActivate(rc)
+    const value = (rc as unknown as { getValue: (key: string) => { asString: () => string } }).getValue(
+      'elevenlabs_api_key',
+    )
+    remoteKey = value.asString().trim()
+  } catch {
+    remoteKey = ''
+  }
+  return remoteKey ?? ''
+}
+
 let cached: VoiceConfig | null = null
 let inflight: Promise<VoiceConfig> | null = null
 
@@ -64,6 +90,21 @@ export async function loadVoiceConfig(): Promise<VoiceConfig> {
       cached = ENV_CONFIG
       console.info(`[jansetu voice] ElevenLabs active from build config (voice ${ENV_CONFIG.voiceId}).`)
       return cached
+    }
+    if (!API_BASE) {
+      // No build-time key: try Firebase Remote Config (elevenlabs_api_key).
+      const key = await getVoiceKey()
+      if (key) {
+        cached = {
+          configured: true,
+          provider: 'elevenlabs',
+          voiceId: import.meta.env.VITE_ELEVENLABS_VOICE_ID?.trim() || 'P1bg08DkjqiVEzOn76yG',
+          ttsModel: import.meta.env.VITE_ELEVENLABS_TTS_MODEL_ID?.trim() || 'eleven_v4_turbo',
+          sttModel: import.meta.env.VITE_ELEVENLABS_STT_MODEL_ID?.trim() || 'scribe_v1',
+        }
+        console.info('[jansetu voice] ElevenLabs active from Firebase Remote Config.')
+        return cached
+      }
     }
     try {
       const response = await fetch(`${API_BASE}/api/voice/config`, { headers: { accept: 'application/json' } })

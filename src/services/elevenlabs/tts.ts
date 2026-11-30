@@ -1,4 +1,4 @@
-import { API_BASE, isElevenLabsActive, peekVoiceConfig } from './config'
+import { API_BASE, getVoiceKey, isElevenLabsActive, peekVoiceConfig } from './config'
 
 export interface ElevenLabsSpeakOptions {
   lang?: string
@@ -101,7 +101,7 @@ export async function speakWithElevenLabs(
     } else {
       // No server: call ElevenLabs from the device with the build-time key.
       const config = peekVoiceConfig()
-      const key = import.meta.env.VITE_ELEVENLABS_API_KEY?.trim() ?? ''
+      const key = await getVoiceKey()
       if (!key) return false
       response = await fetch(
         `https://api.elevenlabs.io/v1/text-to-speech/${config.voiceId}`,

@@ -124,6 +124,14 @@ async function toWav(blob: Blob): Promise<Blob | null> {
   }
 }
 
+/**
+ * Words that are almost always mishearings of a critical term. A transcript
+ * containing one is re-transcribed once; the retry is used only if it removes
+ * the flag — the app never substitutes a word by guesswork.
+ */
+const RED_FLAGS = ['ud', 'billi', 'nali', 'sikayat', 'samundar']
+const hasRedFlag = (text: string) => RED_FLAGS.some((flag) => new RegExp(`\\b${flag}\\b`, 'i').test(text))
+
 /** Send one segment to the backend (preferred) or the direct provider. */
 async function transcribeSegment(blob: Blob, lang: string): Promise<string | null> {
   const wav = await toWav(blob)
@@ -260,7 +268,13 @@ export function startRecorderAsr(options: {
       return
     }
 
-    const text = await transcribeSegment(blob, lang)
+    let text = await transcribeSegment(blob, lang)
+    // One re-transcribe of the same audio when the result looks like a
+    // mishearing; the retry wins only if it clears the flag.
+    if (text && hasRedFlag(text)) {
+      const retry = await transcribeSegment(blob, lang)
+      if (retry && !hasRedFlag(retry)) text = retry
+    }
     if (stopped) return
     if (text && !isNonSpeechTranscript(text)) {
       segments.push(text)

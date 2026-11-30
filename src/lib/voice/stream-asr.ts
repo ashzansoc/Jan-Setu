@@ -80,6 +80,10 @@ export function startStreamingAsr(options: {
   let attempts = 0
   let reconnectTimer: number | undefined
   let buffer: number[] = []
+  let peak = 0
+  let clipped = false
+  let quietFrames = 0
+  let qualityLogged = false
 
   const teardown = () => {
     if (reconnectTimer !== undefined) window.clearTimeout(reconnectTimer)
@@ -203,8 +207,25 @@ export function startStreamingAsr(options: {
         if (stopped) return
         const input = event.inputBuffer.getChannelData(0)
         let sum = 0
-        for (let i = 0; i < input.length; i += 1) sum += input[i] * input[i]
-        onLevel?.(Math.min(1, Math.sqrt(sum / input.length) * 8))
+        for (let i = 0; i < input.length; i += 1) {
+          sum += input[i] * input[i]
+          const magnitude = Math.abs(input[i])
+          if (magnitude > peak) peak = magnitude
+          if (magnitude >= 0.98) clipped = true
+        }
+        const rms = Math.sqrt(sum / input.length)
+        if (rms < 0.01) quietFrames += 1
+        onLevel?.(Math.min(1, rms * 8))
+
+        // Report the real capture quality once per session (P4): clipping,
+        // near-silence, and the actual sample rate we resampled from.
+        if (!qualityLogged && event.inputBuffer.length > 0) {
+          qualityLogged = true
+          const rate = context?.sampleRate ?? 0
+          console.info(
+            `[jansetu audio] rate=${rate}Hz peak=${peak.toFixed(2)} clipped=${clipped} quiet=${quietFrames > 40}`,
+          )
+        }
 
         const resampled = downsample(input, context?.sampleRate ?? TARGET_RATE)
         for (let i = 0; i < resampled.length; i += 1) buffer.push(resampled[i])

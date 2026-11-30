@@ -25,6 +25,7 @@ import {
 import { isSarvamSttConfigured, transcribeSegment } from './voice/sarvam.js'
 import { bridgeStream } from './voice/sarvam-stream.js'
 import { WebSocketServer } from 'ws'
+import { allowRequest, clientIdFrom, pruneBuckets } from './ratelimit.js'
 import { reverseGeocode } from './geo/reverse.js'
 import { ORGANISATIONS } from './action/org-registry.js'
 import { discover, toPublicOrganisation } from './action/discover.js'
@@ -535,6 +536,9 @@ app.post('/api/voice/transcribe', async (c) => {
 app.post('/api/stt', async (c) => {
   if (!isSarvamSttConfigured()) return c.json({ ok: false, reason: 'not-configured' }, 501)
 
+  const client = clientIdFrom(c.req.header('x-forwarded-for'))
+  if (!allowRequest(client)) return c.json({ ok: false, reason: 'rate-limited' }, 429)
+
   const form = await c.req.parseBody()
   const file = form.file
   if (!(file instanceof File)) return c.json({ ok: false, reason: 'bad-file' }, 400)
@@ -569,6 +573,10 @@ const httpServer = serve({ fetch: app.fetch, port }, (info) => {
 // The browser cannot set Sarvam's API-key header, so the app connects here and
 // this process holds the key. See server/voice/sarvam-stream.ts.
 const wss = new WebSocketServer({ noServer: true })
+let wsConnections = 0
+const MAX_WS_CONNECTIONS = 100
+
+setInterval(pruneBuckets, 5 * 60 * 1000).unref?.()
 
 httpServer.on('upgrade', (req, socket, head) => {
   let pathname = ''
@@ -581,10 +589,23 @@ httpServer.on('upgrade', (req, socket, head) => {
     socket.destroy()
     return
   }
+  if (!allowRequest(clientIdFrom(req.headers['x-forwarded-for'] as string | undefined), 20, 5)) {
+    socket.destroy()
+    return
+  }
+  if (wsConnections >= MAX_WS_CONNECTIONS) {
+    socket.destroy()
+    return
+  }
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req))
 })
 
 wss.on('connection', (ws, req) => {
+  wsConnections += 1
+  ws.on('close', () => {
+    wsConnections = Math.max(0, wsConnections - 1)
+  })
+
   let mode = 'codemix'
   try {
     mode = new URL(req.url ?? '/', 'http://localhost').searchParams.get('mode') ?? 'codemix'

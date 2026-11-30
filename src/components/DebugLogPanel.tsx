@@ -21,7 +21,16 @@ export function DebugLogPanel() {
   if (!DEBUG_LOG_ENABLED || !lines.length) return null
 
   return (
-    <div className="pointer-events-none fixed inset-x-2 bottom-2 z-[60] rounded-lg bg-black/80 p-2 font-mono text-[10px] leading-tight text-white/90">
+    <div className="fixed inset-x-2 bottom-2 z-[60] rounded-lg bg-black/85 p-2 font-mono text-[10px] leading-tight text-white/90">
+      <button
+        type="button"
+        onClick={() => {
+          void navigator.clipboard?.writeText(lines.map((l) => `${l.at} ${l.text}`).join('\n'))
+        }}
+        className="mb-1 rounded bg-white/15 px-2 py-1 text-[10px] font-bold text-white"
+      >
+        Copy log
+      </button>
       {lines.map((line, index) => (
         <div key={`${line.at}-${index}`} className="truncate">
           <span className="text-white/50">{line.at}</span> {line.text}

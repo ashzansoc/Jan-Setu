@@ -19,6 +19,7 @@ import { beginListening, dispatchChannel, type ChannelChoice } from '@/lib/flow'
 import { speak } from '@/lib/voice/tts'
 import { CATEGORY_LABEL } from '@/lib/complaints/types'
 import { cn } from '@/lib/cn'
+import { MailPreview } from '@/components/complaints/MailPreview'
 
 /**
  * The channel step: portal, email, or both.
@@ -34,6 +35,7 @@ export function ChannelSelectScreen() {
   const lang = settings.uiLang === 'hi' ? 'hi' : 'en'
   const { extraction, transcript, research, pendingChoice } = useConversation()
   const [selected, setSelected] = useState<ChannelChoice>('both')
+  const [preview, setPreview] = useState(false)
 
   // The flow moves on by itself when the choice is answered by voice.
   useEffect(() => {
@@ -243,6 +245,7 @@ export function ChannelSelectScreen() {
           </div>
         </div>
       </div>
+      {preview && <MailPreview onClose={() => setPreview(false)} />}
     </ScreenShell>
   )
 }

@@ -31,13 +31,27 @@
     </form>
     <div id="ack" class="ack" hidden></div>
     <script>
-      document.getElementById('f').addEventListener('submit', (event) => {
+      document.getElementById('f').addEventListener('submit', async (event) => {
         event.preventDefault()
-        const ref = 'MOCK-' + Math.floor(100000 + Math.random() * 900000)
         const ack = document.getElementById('ack')
-        ack.hidden = false
-        ack.textContent = `Complaint registered. Reference: ${ref}`
-        document.getElementById('f').hidden = true
+        const payload = Object.fromEntries(new FormData(event.target).entries())
+        try {
+          const response = await fetch('/api/mock-portal/submissions', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(payload),
+          })
+          const data = await response.json()
+          if (!data.ok) throw new Error(data.reason || 'rejected')
+          ack.hidden = false
+          ack.textContent = `Complaint registered. Reference: ${data.ref}`
+          document.getElementById('f').hidden = true
+        } catch (error) {
+          ack.hidden = false
+          ack.style.background = '#fee2e2'
+          ack.style.color = '#991b1b'
+          ack.textContent = `Submission failed: ${error.message}`
+        }
       })
     </script>
   </body>

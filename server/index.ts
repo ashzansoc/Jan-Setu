@@ -1,4 +1,5 @@
 import { serve } from '@hono/node-server'
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import {
@@ -555,6 +556,41 @@ app.post('/api/stt', async (c) => {
     const reason = error instanceof Error ? error.message.slice(0, 200) : 'stt-failed'
     return c.json({ ok: false, reason }, 502)
   }
+})
+
+
+// --- Mock portal (test harness): server-side validation + persistence -------
+const MOCK_PORTAL_FILE = 'data/mock-portal.json'
+
+function readMockPortal(): Record<string, unknown>[] {
+  try {
+    return JSON.parse(readFileSync(MOCK_PORTAL_FILE, 'utf8')) as Record<string, unknown>[]
+  } catch {
+    return []
+  }
+}
+
+app.post('/api/mock-portal/submissions', async (c) => {
+  const body = await c.req.json<{ consumer?: string; category?: string; description?: string }>()
+  const consumer = (body.consumer ?? '').trim()
+  const category = (body.category ?? '').trim()
+const description = (body.description ?? '').trim()
+  if (!/^\d{10}$/.test(consumer)) return c.json({ ok: false, reason: 'invalid-consumer' }, 400)
+  if (!['sanitation', 'electricity', 'water'].includes(category)) return c.json({ ok: false, reason: 'invalid-category' }, 400)
+  if (description.length < 10) return c.json({ ok: false, reason: 'invalid-description' }, 400)
+
+  const ref = `MOCK-${Math.floor(100000 + Math.random() * 900000)}`
+  const record = { ref, consumer, category, description, at: new Date().toISOString() }
+  const all = [...readMockPortal(), record]
+  mkdirSync('data', { recursive: true })
+  writeFileSync(MOCK_PORTAL_FILE, JSON.stringify(all, null, 2))
+  return c.json({ ok: true, ref, at: record.at })
+})
+
+app.get('/api/mock-portal/submissions/:ref', (c) => {
+  const record = readMockPortal().find((entry) => entry.ref === c.req.param('ref'))
+  if (!record) return c.json({ ok: false, reason: 'not-found' }, 404)
+  return c.json({ ok: true, record })
 })
 
 const port = Number(process.env.PORT ?? 8787)

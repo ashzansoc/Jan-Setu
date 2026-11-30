@@ -22,6 +22,7 @@ import {
   transcribe,
   isVoiceConfigured,
 } from './voice/elevenlabs.js'
+import { isSarvamSttConfigured, transcribeSegment } from './voice/sarvam.js'
 import { reverseGeocode } from './geo/reverse.js'
 import { ORGANISATIONS } from './action/org-registry.js'
 import { discover, toPublicOrganisation } from './action/discover.js'
@@ -523,6 +524,26 @@ app.post('/api/voice/transcribe', async (c) => {
     const text = await transcribe(file, lang)
     if (text === null) return c.json({ ok: false, reason: 'voice-not-configured' }, 501)
     return c.json({ ok: true, text })
+  } catch (error) {
+    const reason = error instanceof Error ? error.message.slice(0, 200) : 'stt-failed'
+    return c.json({ ok: false, reason }, 502)
+  }
+})
+
+app.post('/api/stt', async (c) => {
+  if (!isSarvamSttConfigured()) return c.json({ ok: false, reason: 'not-configured' }, 501)
+
+  const form = await c.req.parseBody()
+  const file = form.file
+  if (!(file instanceof File)) return c.json({ ok: false, reason: 'bad-file' }, 400)
+  // Silence is a real answer — never invent text for it.
+  if (file.size === 0) return c.json({ ok: true, text: '' })
+
+  const lang = typeof form.lang === 'string' ? form.lang : undefined
+
+  try {
+    const text = await transcribeSegment(file, lang)
+    return c.json({ ok: true, text: text ?? '' })
   } catch (error) {
     const reason = error instanceof Error ? error.message.slice(0, 200) : 'stt-failed'
     return c.json({ ok: false, reason }, 502)

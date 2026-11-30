@@ -1,23 +1,25 @@
 import { API_BASE, apiUrl } from '@/lib/api-base'
-import { transcribeBlobWhisper } from '@/services/openrouter/stt'
-import { isSarvamSttActive, transcribeBlobSarvam } from '@/services/sarvam/stt'
+import { transcribeBlobWhisper, isWhisperSttActive } from '@/services/openrouter/stt'
+import { transcribeBlobSarvam, isSarvamSttActive } from '@/services/sarvam/stt'
 
 /**
- * Speech recognition that works where the Web Speech API does not.
+ * On-device speech recognition that works where the Web Speech API does not.
  *
- * WKWebView — i.e. the packaged iOS app — exposes no `SpeechRecognition`, so
- * the browser recogniser is unavailable there even with microphone permission.
- * This path records a clip with MediaRecorder and sends it to the API's
- * ElevenLabs transcriber, which does work inside the native shell.
+ * WKWebView exposes no `SpeechRecognition`, so the mic is recorded with
+ * MediaRecorder and each VAD segment is transcribed. Segments are sent as they
+ * close, so the citizen sees partial text while speaking, and the final turn is
+ * the joined transcript.
  *
- * Trade-off, stated plainly: there is no live interim transcript while the user
- * speaks. The text arrives once the turn ends.
+ * The audio is 16 kHz mono; the WAV conversion below is what the speech models
+ * expect and avoids a container the provider may mis-parse.
  */
 
 export type RecorderErrorCode = 'denied' | 'unavailable' | 'busy' | 'network' | 'empty'
 
 export interface RecorderHandlers {
   onStart?: () => void
+  /** Text for the segments completed so far — the live transcript. */
+  onInterim?: (text: string) => void
   onFinal?: (text: string) => void
   onError?: (code: RecorderErrorCode) => void
   onEnd?: (reason: 'user' | 'silence' | 'error') => void
@@ -44,9 +46,7 @@ export function isNonSpeechTranscript(text: string): boolean {
   const value = text.trim()
   if (!value) return true
   if (value.length < 3) return true
-  // A fully bracketed stage direction, e.g. "[बीप की आवाज़]".
   if (/^[\[(][^\])]*[\])]$/.test(value)) return true
-  // Bracketed annotation anywhere with little else around it.
   const stripped = value.replace(/[\[(][^\])]*[\])]/g, '').trim()
   if (stripped.length < 3) return true
   return false
@@ -61,10 +61,14 @@ export function isRecorderSupported(): boolean {
 }
 
 /**
- * Records until `stop()` is called (or `silenceMs` of quiet passes), then
- * transcribes the clip. Mirrors the AsrSession lifecycle so the caller can swap
- * between the two without branching everywhere.
+ * True when a transcription service can answer. With a backend configured the
+ * server holds the key and decides (its /api/stt returns 501 when unset); with
+ * no backend we need a client-side key.
  */
+export function isSttConfigured(): boolean {
+  if (API_BASE) return true
+  return isSarvamSttActive() || isWhisperSttActive()
+}
 
 /**
  * Re-encode a recorded clip to 16 kHz mono PCM WAV.
@@ -120,36 +124,70 @@ async function toWav(blob: Blob): Promise<Blob | null> {
   }
 }
 
+/** Send one segment to the backend (preferred) or the direct provider. */
+async function transcribeSegment(blob: Blob, lang: string): Promise<string | null> {
+  const wav = await toWav(blob)
+  const upload = wav ?? blob
+  const name = wav ? 'segment.wav' : blob.type.includes('mp4') ? 'segment.m4a' : 'segment.webm'
+
+  if (API_BASE) {
+    const form = new FormData()
+    form.append('file', upload, name)
+    if (lang) form.append('lang', lang)
+    try {
+      const response = await fetch(apiUrl('/api/stt'), { method: 'POST', body: form })
+      if (!response.ok) return null
+      const data = (await response.json()) as { ok?: boolean; text?: unknown }
+      if (!data.ok || typeof data.text !== 'string') return null
+      return data.text.trim() || null
+    } catch {
+      return null
+    }
+  }
+
+  // Local dev only: the direct keyed path. Packaged builds use the backend.
+  const text = (await transcribeBlobSarvam(upload, lang)) ?? (await transcribeBlobWhisper(upload, lang))
+  return text?.trim() || null
+}
+
 export function startRecorderAsr(options: {
   lang: string
   handlers: RecorderHandlers
-  /** Live 0..1 input level, so the orb and level meter react to the real mic. */
   onLevel?: (level: number) => void
   silenceMs?: number
   maxMs?: number
 }): RecorderSession {
-  const { lang, handlers, onLevel, silenceMs = 2200, maxMs = 30000 } = options
+  const { lang, handlers, onLevel, silenceMs = 3200, maxMs = 30000 } = options
 
   let stream: MediaStream | null = null
   let recorder: MediaRecorder | null = null
   let chunks: Blob[] = []
-  let stopping = false
-  let finished = false
-  let silenceTimer: number | undefined
-  let maxTimer: number | undefined
   let audioContext: AudioContext | null = null
   let analyserFrame = 0
-  /** Did the clip ever contain speech-level energy? Silence must not be sent. */
+  let silenceTimer: number | undefined
+  let maxTimer: number | undefined
+  let stopFallback: number | undefined
+
+  let stopped = false
+  let stopping = false
+  let starting = false
   let sawSpeech = false
-  /** How long speech-level energy was actually present, in ms. */
-  let speechMs = 0
-  let speechSince = 0
+  const segments: string[] = []
+
+  const clearTimers = () => {
+    if (silenceTimer !== undefined) window.clearTimeout(silenceTimer)
+    if (maxTimer !== undefined) window.clearTimeout(maxTimer)
+    if (stopFallback !== undefined) window.clearTimeout(stopFallback)
+    silenceTimer = undefined
+    maxTimer = undefined
+    stopFallback = undefined
+  }
 
   const cleanup = () => {
     onLevel?.(0)
-    if (silenceTimer !== undefined) window.clearTimeout(silenceTimer)
-    if (maxTimer !== undefined) window.clearTimeout(maxTimer)
+    clearTimers()
     if (analyserFrame) cancelAnimationFrame(analyserFrame)
+    analyserFrame = 0
     stream?.getTracks().forEach((track) => track.stop())
     stream = null
     if (audioContext) {
@@ -158,189 +196,180 @@ export function startRecorderAsr(options: {
     }
   }
 
-  const finish = async (reason: 'user' | 'silence' | 'error') => {
-    if (finished) return
-    finished = true
-    cleanup()
+  const publish = () => handlers.onInterim?.(segments.join(' '))
 
-    if (reason === 'error' || !chunks.length) {
-      handlers.onEnd?.(reason)
-      return
-    }
-
-    // Never transcribe silence: the recogniser will happily invent words for an
-    // empty clip, which is what produced a turn from no speech at all.
-    if (speechMs > 0 && speechMs < 120) {
-      handlers.onError?.('empty')
-      handlers.onEnd?.('silence')
-      return
-    }
-
-    const blob = new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' })
-    if (blob.size < 1200) {
-      // Too short to contain speech — treat as an empty turn, not an error.
-      handlers.onError?.('empty')
-      handlers.onEnd?.('silence')
-      return
-    }
-
-    // Prefer a normalised WAV; fall back to the raw clip if decoding fails.
-    const wav = await toWav(blob)
-    const upload = wav ?? blob
-
-    const form = new FormData()
-    form.append('file', upload, wav ? 'clip.wav' : blob.type.includes('mp4') ? 'clip.m4a' : 'clip.webm')
-    if (lang) form.append('language_code', lang)
-
-    let text = ''
-    if (API_BASE) {
+  const finish = (reason: 'user' | 'silence' | 'error') => {
+    if (stopped) return
+    stopped = true
+    clearTimers()
+    if (recorder && recorder.state !== 'inactive') {
       try {
-        const response = await fetch(apiUrl('/api/voice/transcribe'), { method: 'POST', body: form })
-        if (!response.ok) {
-          handlers.onError?.(response.status === 501 ? 'unavailable' : 'network')
-          handlers.onEnd?.('error')
-          return
-        }
-        const data = (await response.json()) as { ok?: boolean; text?: string }
-        text = (data.text ?? '').trim()
+        recorder.stop()
       } catch {
-        handlers.onError?.('network')
-        handlers.onEnd?.('error')
-        return
-      }
-    } else {
-      // No server: prefer Sarvam (Indic-tuned, far better on Hindi than a
-      // generic Whisper endpoint), then fall back to Whisper.
-      text =
-        (isSarvamSttActive() ? await transcribeBlobSarvam(upload, lang) : null) ??
-        (await transcribeBlobWhisper(upload, lang)) ??
-        ''
-      if (!text) {
-        // A failed transcription is a service problem, not missing hardware —
-        // reporting it as "no microphone" sent people hunting for a mic that
-        // was working.
-        handlers.onError?.('network')
-        handlers.onEnd?.('error')
-        return
+        /* already stopped */
       }
     }
-    if (!text || isNonSpeechTranscript(text)) {
-      handlers.onError?.('empty')
-      handlers.onEnd?.('silence')
+    cleanup()
+    if (reason === 'error') {
+      handlers.onEnd?.('error')
       return
     }
-    handlers.onFinal?.(text)
-    handlers.onEnd?.('user')
+    const text = segments.join(' ').trim()
+    if (text && !isNonSpeechTranscript(text)) handlers.onFinal?.(text)
+    handlers.onEnd?.(reason)
+  }
+
+  const startSegment = () => {
+    if (stopped || stopping || !stream || starting) return
+    starting = true
+    chunks = []
+    sawSpeech = false
+    try {
+      recorder = new MediaRecorder(stream)
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunks.push(event.data)
+      }
+      recorder.onstop = () => {
+        void closeSegment()
+      }
+      recorder.start()
+      starting = false
+      maxTimer = window.setTimeout(() => {
+        if (!stopped && recorder && recorder.state !== 'inactive') recorder.stop()
+      }, maxMs)
+    } catch {
+      starting = false
+      handlers.onError?.('unavailable')
+      finish('error')
+    }
+  }
+
+  const closeSegment = async () => {
+    if (stopped) return
+    clearTimers()
+    const blob = new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' })
+    chunks = []
+    const hadSpeech = sawSpeech
+    sawSpeech = false
+    recorder = null
+
+    // Silence is not sent — the model would invent words for it.
+    if (!hadSpeech || blob.size < 1200) {
+      if (stopping) finish('user')
+      else startSegment()
+      return
+    }
+
+    const text = await transcribeSegment(blob, lang)
+    if (stopped) return
+    if (text && !isNonSpeechTranscript(text)) {
+      segments.push(text)
+      publish()
+    }
+    if (stopping) finish('user')
+    else startSegment()
   }
 
   const armSilence = () => {
     if (silenceTimer !== undefined) window.clearTimeout(silenceTimer)
-    silenceTimer = window.setTimeout(() => stop(), silenceMs)
-  }
-
-  const stop = () => {
-    if (stopping || finished) return
-    stopping = true
-    try {
-      recorder?.stop()
-    } catch {
-      void finish('user')
-    }
+    silenceTimer = window.setTimeout(() => {
+      if (recorder && recorder.state !== 'inactive') recorder.stop()
+    }, silenceMs)
   }
 
   void (async () => {
     try {
-      // iOS can refuse a capture that starts moments after the previous one was
-      // released. One short retry keeps a fast second turn from reporting a
-      // missing microphone.
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          sampleRate: 16000,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      }).catch(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 450))
-        return navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          sampleRate: 16000,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      })
-      })
-      if (stopping) {
+      stream = await navigator.mediaDevices
+        .getUserMedia({
+          audio: {
+            channelCount: 1,
+            sampleRate: 16000,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        })
+        .catch(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 450))
+          return navigator.mediaDevices.getUserMedia({
+            audio: {
+              channelCount: 1,
+              sampleRate: 16000,
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          })
+        })
+
+      if (stopped) {
         cleanup()
         return
       }
-      recorder = new MediaRecorder(stream)
-      chunks = []
-      recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) chunks.push(event.data)
-      }
-      recorder.onstop = () => void finish('user')
-      recorder.start()
-      handlers.onStart?.()
 
-      // Silence detection from the live level, so the turn ends on its own.
-      try {
-        audioContext = new AudioContext()
-        // WKWebView creates the context suspended; without resume the analyser
-        // reports flat zero and every clip looks like silence.
-        void audioContext.resume().catch(() => {})
-        const input = audioContext.createMediaStreamSource(stream)
+      const Ctor =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (Ctor) {
+        audioContext = new Ctor()
+        const source = audioContext.createMediaStreamSource(stream)
         const analyser = audioContext.createAnalyser()
         analyser.fftSize = 512
-        input.connect(analyser)
-        const data = new Uint8Array(analyser.frequencyBinCount)
-        let quietSince = Date.now()
+        source.connect(analyser)
+        const buffer = new Float32Array(analyser.fftSize)
         const tick = () => {
-          if (!analyser || finished) return
-          analyser.getByteTimeDomainData(data)
-          let peak = 0
-          for (let i = 0; i < data.length; i += 1) peak = Math.max(peak, Math.abs(data[i] - 128) / 128)
-          onLevel?.(Math.min(1, peak))
-          if (peak > 0.03) {
-            quietSince = Date.now()
-            if (!sawSpeech) speechSince = Date.now()
+          analyser.getFloatTimeDomainData(buffer)
+          let sum = 0
+          for (let i = 0; i < buffer.length; i += 1) sum += buffer[i] * buffer[i]
+          const rms = Math.sqrt(sum / buffer.length)
+          onLevel?.(Math.min(1, Math.max(0, (rms - 0.008) * 7.5)))
+          if (rms > 0.012) {
             sawSpeech = true
+            if (silenceTimer !== undefined) window.clearTimeout(silenceTimer)
+            silenceTimer = undefined
+          } else if (sawSpeech && silenceTimer === undefined && !stopped) {
+            armSilence()
           }
-          if (sawSpeech && speechSince) speechMs += 16
-          if (Date.now() - quietSince > silenceMs) {
-            stop()
-            return
-          }
-          analyserFrame = requestAnimationFrame(tick)
+          if (!stopped) analyserFrame = requestAnimationFrame(tick)
         }
         analyserFrame = requestAnimationFrame(tick)
-      } catch {
-        // No silence detection; the max timer still closes the turn.
-        armSilence()
       }
 
-      maxTimer = window.setTimeout(() => stop(), maxMs)
+      handlers.onStart?.()
+      startSegment()
     } catch (error) {
-      cleanup()
       handlers.onError?.(mapMediaError(error))
-      handlers.onEnd?.('error')
+      finish('error')
     }
   })()
 
   return {
-    stop,
-    abort: () => {
+    stop: () => {
+      if (stopped) return
       stopping = true
-      finished = true
-      try {
-        recorder?.stop()
-      } catch {
-        /* already stopped */
+      if (recorder && recorder.state !== 'inactive') {
+        try {
+          recorder.stop()
+        } catch {
+          finish('user')
+        }
+        // If the platform never fires onstop, do not leave the turn hanging.
+        stopFallback = window.setTimeout(() => finish('user'), 2500)
+      } else {
+        finish('user')
       }
-      cleanup()
+    },
+    abort: () => {
+      if (stopped) return
+      stopping = true
+      if (recorder && recorder.state !== 'inactive') {
+        try {
+          recorder.stop()
+        } catch {
+          /* ignore */
+        }
+      }
+      finish('error')
     },
   }
 }

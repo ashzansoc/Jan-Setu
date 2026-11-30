@@ -1,0 +1,21 @@
+# Deploy the JANSETU API (holds the Sarvam key) to Render.
+# The app build then uses VITE_API_BASE_URL=https://<this-service>.onrender.com
+services:
+  - type: web
+    name: jansetu-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npx tsx server/index.ts
+    healthCheckPath: /api/health
+    envVars:
+      - key: SARVAM_API_KEY
+        sync: false        # set in the Render dashboard
+      - key: SARVAM_MODEL
+        value: saaras:v4
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_VOICE_ID
+        value: P1bg08DkjqiVEzOn76yG
+      - key: PORT
+        value: 8787

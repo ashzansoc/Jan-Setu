@@ -15,6 +15,7 @@ import { isNativeAsrSupported, startNativeAsr } from '@/lib/voice/native-asr'
 import {
   startRecorderAsr,
   isRecorderSupported,
+  isSttConfigured,
   isNonSpeechTranscript,
   type RecorderSession,
 } from '@/lib/voice/recorder-asr'
@@ -22,7 +23,6 @@ import { isElevenLabsActive, loadVoiceConfig } from '@/services/elevenlabs'
 import { type LevelSession } from '@/lib/voice/levels'
 import { cancelSpeech, speak } from '@/lib/voice/tts'
 import { isElevenLabsSpeaking } from '@/services/elevenlabs/tts'
-import { isWhisperSttActive } from '@/services/openrouter/stt'
 import { isSarvamSpeaking } from '@/services/sarvam/tts'
 import { CATEGORY_LABEL, type UiLang } from '@/lib/complaints/types'
 import { CATEGORY_LEXICON } from '@/lib/ai/lexicon'
@@ -238,7 +238,7 @@ export async function beginListening(): Promise<void> {
   const useWebSpeech = isAsrSupported() && !native
   // Speech-to-text is Whisper's: record with MediaRecorder and transcribe the
   // clip. The on-device recogniser remains the fallback when no key is set.
-  const useRecorder = isRecorderSupported() && isWhisperSttActive() && !isAsrSupported()
+  const useRecorder = isRecorderSupported() && isSttConfigured() && !isAsrSupported()
   // With no transcription service reachable, fall back to the device's own
   // recogniser so a packaged app can still take a spoken turn offline.
   const useNativeAsr = native && !useRecorder && isNativeAsrSupported()
@@ -276,6 +276,11 @@ export async function beginListening(): Promise<void> {
       silenceMs: 3200,
       onLevel: (level) => useAudioLevel.getState().setLevel(level),
       handlers: {
+        onInterim: (text) => {
+          if (useConversation.getState().phase === 'listening') {
+            useConversation.getState().setInterim(text)
+          }
+        },
         onFinal: (text) => {
           pendingFinal = text
         },
@@ -340,7 +345,7 @@ export async function beginListening(): Promise<void> {
         (code === 'network' || code === 'unavailable') &&
         !recorderSession &&
         isRecorderSupported() &&
-        isWhisperSttActive()
+        isSttConfigured()
       ) {
         asrSession?.abort()
         asrSession = null
